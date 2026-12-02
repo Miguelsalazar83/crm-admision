@@ -255,7 +255,7 @@ tbody tr:hover td.notes input { border-color: var(--line); background: var(--sur
 td.notes input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--ring); background: var(--surface); }
 
 .wa-pop {
-    position: fixed; z-index: 50; width: 296px; max-width: calc(100vw - 16px); padding: 6px; background: var(--surface);
+    position: fixed; z-index: 95; width: 296px; max-width: calc(100vw - 16px); padding: 6px; background: var(--surface);
     border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-pop);
 }
 .wa-pop-head { padding: 8px 10px 6px; color: var(--muted); font-size: 12px; }

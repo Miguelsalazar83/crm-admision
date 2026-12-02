@@ -1355,10 +1355,14 @@
     if (pr.bottom > window.innerHeight - 8) node.style.top = Math.max(8, r.top - pr.height - 6) + 'px';
   }
 
+  let waWin = null;
   function openWaWeb(phone, text) {
     const url = `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`;
-    const win = window.open(url, 'crm_whatsapp_web');
-    if (win) win.focus();
+    try {
+      if (waWin && !waWin.closed) waWin.close();
+    } catch (_) {}
+    waWin = window.open(url, 'crm_whatsapp_web');
+    if (waWin) waWin.focus();
   }
 
   function openWaMenu(p, anchor) {
