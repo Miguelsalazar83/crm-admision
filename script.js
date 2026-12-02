@@ -116,7 +116,6 @@
   const MESES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   const DIAL_FORMAT = (num) => num.replace(/\D/g, '').replace(/^51(?=\d{9}$)/, '');
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  const WA_MENU_ESTADOS = ['Matriculado', 'Ingresante'];
 
   const PHONE_PATH = 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z';
   const ICONS = {
@@ -178,28 +177,24 @@
 
   const WA_PLANTILLAS = [
     {
-      id: 'pension', titulo: 'Pago de 1ra pensión', detalle: 'Recordatorio con descuento',
-      texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\n¡Felicitaciones por tu matrícula! Te recuerdo que tu 1ra pensión se puede pagar con descuento si la realizas dentro del plazo establecido, así empiezas tus clases con todo al día.\n\n¿Te comparto los medios de pago o te ayudo con alguna duda? Cuenta conmigo para lo que necesites.`
+      id: 'inscripcion', titulo: 'Pago de inscripción (3 días)', detalle: 'Para Registrados e Inscritos sin pago',
+      texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\nTe recuerdo que tu registro tiene una vigencia de 3 días para completar el pago de tu derecho de inscripción${p.carrera ? ` en ${p.carrera}` : ''} y asegurar tu participación en el proceso.\n\n¿Te comparto los medios de pago o te ayudo con alguna consulta? Cuenta conmigo.`
     },
     {
-      id: 'documentos', titulo: 'Documentos pendientes', detalle: 'Recordatorio de subida de documentos',
+      id: 'documentos', titulo: 'Documentos pendientes', detalle: 'Recordatorio de subida de DNI / Certificado',
       texto: (p) => {
         const d = docsPendientes(p);
-        return `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\nRevisando tu expediente, aún tienes pendiente subir ${d.length ? d.join(' y ') : 'algunos documentos'}. Es importante completarlo para que tu matrícula quede validada y no tengas inconvenientes más adelante.\n\nPuedes subirlo desde tu campus virtual. Si necesitas ayuda con el proceso, cuenta conmigo.`;
+        return `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\nRevisando tu expediente, aún tienes pendiente subir ${d.length ? d.join(' y ') : 'algunos documentos'}. Es importante completarlo para que tu proceso quede validado y no tengas inconvenientes.\n\nPuedes subirlo desde tu campus virtual. Si necesitas ayuda con el proceso, cuenta conmigo.`;
       }
     },
     {
       id: 'matricula', titulo: 'Pago de matrícula', detalle: 'Recordatorio de matrícula',
       texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\nTe recuerdo que el pago de tu matrícula está pendiente. Realizarlo a tiempo asegura tu vacante y tu inicio de clases sin contratiempos.\n\n¿Te comparto los medios de pago? Cuenta conmigo para lo que necesites.`
+    },
+    {
+      id: 'pension', titulo: 'Pago de 1ra pensión', detalle: 'Recordatorio con descuento',
+      texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\n¡Felicitaciones por tu matrícula! Te recuerdo que tu 1ra pensión se puede pagar con descuento si la realizas dentro del plazo establecido, así empiezas tus clases con todo al día.\n\n¿Te comparto los medios de pago o te ayudo con alguna duda? Cuenta conmigo para lo que necesites.`
     }
-  ];
-
-  const TIPIFICACIONES = [
-    { label: 'No contesta', desc: 'Llamada timbró sin respuesta' },
-    { label: 'Buzón / Apagado', desc: 'Manda directo a casilla de voz' },
-    { label: 'Volver a llamar', desc: 'Pidió que se le contacte más tarde' },
-    { label: 'Promesa de pago', desc: 'Confirmó fecha de abono' },
-    { label: 'Desistió / No interesa', desc: 'Ya no continuará el proceso' }
   ];
 
   const WA_MENSAJE = (p, c) =>
@@ -240,21 +235,22 @@
   let mostrarRecuperables = false;
   let globalQuery = '';
   let sort = { key: 'fecha', dir: -1 };
+  let activeDrawerId = null;
   const filters = {};
 
   const telefonoDe = (p) => p.telefono || p.celular || '';
-  const esManual = (p, field) => !!(p.manual && p.manual[field]);
   const RANK = { Registrado: 0, Inscrito: 1, Postulante: 2, Ingresante: 3, Matriculado: 4 };
   const ESTADO_BADGE = { Matriculado: 'b-ok', Ingresante: 'b-info', Postulante: 'b-warn', Inscrito: 'b-or', Registrado: 'b-na' };
 
   function esRecuperable(p) { return !!p.recuperable; }
 
   function nivel(p) {
+    if (p.estado && RANK[p.estado] !== undefined) return p.estado;
     if (p.matricula) return 'Matriculado';
     if (p.ingresante) return 'Ingresante';
     if (p.postulante) return 'Postulante';
     if (p.pagoInscripcion) return 'Inscrito';
-    return p.estado && RANK[p.estado] !== undefined ? p.estado : 'Registrado';
+    return 'Registrado';
   }
   function docBadge(s) {
     const t = norm(s);
@@ -272,6 +268,7 @@
     if (m2) return `${m2[1]}-${m2[2].padStart(2, '0')}-${m2[3].padStart(2, '0')}`;
     return '';
   };
+
   const CARRERAS_POR_SEDE_MODALIDAD = {
     'LIMA NORTE': {
       PRESENCIAL: ['ADMINISTRACIÓN DE EMPRESAS','CONTABILIDAD','ADMINISTRACIÓN Y MARKETING','DERECHO','ADMINISTRACIÓN Y NEGOCIOS INTERNACIONALES','ADMINISTRACIÓN Y NEGOCIOS DIGITALES','INGENIERÍA DE SISTEMAS','INGENIERÍA DE SOFTWARE','CONTABILIDAD TRIBUTARIA EMPRESARIAL','ADMINISTRACIÓN DE SERVICIOS DE LA SALUD','INGENIERÍA EN INTELIGENCIA ARTIFICIAL','INGENIERÍA EN CIBERSEGURIDAD','CIENCIAS DE LA COMUNICACIÓN','DISEÑO GRÁFICO DIGITAL Y PUBLICITARIO','INGENIERÍA INDUSTRIAL','INGENIERÍA MECATRÓNICA','ARQUITECTURA','PSICOLOGÍA','ENFERMERÍA','FARMACIA Y BIOQUÍMICA','NUTRICIÓN Y DIETÉTICA','TECNOLOGÍA MÉDICA EN OPTOMETRÍA','OBSTETRICIA','INGENIERÍA CIVIL','TERAPIA FÍSICA Y REHABILITACIÓN','EDUCACIÓN INICIAL','EDUCACIÓN PRIMARIA','EDUCACIÓN FÍSICA Y GESTIÓN DEL DEPORTE'],
@@ -287,23 +284,27 @@
       'A DISTANCIA': ['ADMINISTRACIÓN DE EMPRESAS','ADMINISTRACIÓN DE SERVICIOS DE LA SALUD','ADMINISTRACIÓN Y MARKETING','DERECHO','ADMINISTRACIÓN Y FINANZAS','INGENIERÍA DE SISTEMAS','ADMINISTRACIÓN Y NEGOCIOS INTERNACIONALES','CONTABILIDAD','INGENIERÍA DE SOFTWARE','INGENIERÍA INDUSTRIAL','ADMINISTRACIÓN Y NEGOCIOS DIGITALES','INGENIERÍA EN INTELIGENCIA ARTIFICIAL','INGENIERÍA EN CIBERSEGURIDAD','CONTABILIDAD TRIBUTARIA EMPRESARIAL','EDUCACIÓN INICIAL','PSICOLOGÍA','EDUCACIÓN PRIMARIA','EDUCACIÓN FÍSICA Y GESTIÓN DEL DEPORTE']
     }
   };
+  const MODALIDADES_INGRESO = [
+    'CARRERAS NO AUTORIZADAS', 'CONVENIO INSTITUTOS', 'DEPORTISTA CALIFICADO (SIN CONVALIDACIÓN)',
+    'DISCAPACITADO (SIN CONVALIDACIÓN)', 'EGRESADO INSTITUTO', 'EXAMEN DE ADMISIÓN',
+    'EXAMEN PREFERENTE', 'PREMIO DE EXCELENCIA (1ER. PUESTO)', 'PREMIO DE EXCELENCIA (2DO. PUESTO)',
+    'SEGUNDA CARRERA', 'TERCIO SUPERIOR', 'TRASLADO EXTERNO', 'TU PRIMERA OPCIÓN', 'UNIVERSIDADES NO LICENCIADAS'
+  ];
+
   function carrerasPara(sede, modEst) {
     const s = String(sede || '').toUpperCase();
     const m = String(modEst || '').toUpperCase();
     const porSede = CARRERAS_POR_SEDE_MODALIDAD[s];
-    if (!porSede) return [];
-    return porSede[m] || [];
+    if (!porSede) return todasLasCarreras();
+    return porSede[m] || todasLasCarreras();
   }
   function todasLasCarreras() {
     const todas = new Set();
     Object.values(CARRERAS_POR_SEDE_MODALIDAD).forEach(porModalidad => {
-      Object.values(porModalidad).forEach(carreras => {
-        carreras.forEach(c => todas.add(c));
-      });
+      Object.values(porModalidad).forEach(carreras => carreras.forEach(c => todas.add(c)));
     });
     return Array.from(todas).sort();
   }
-  const yn = (v) => (v ? 'Sí' : 'No');
   const pad = (n) => String(n).padStart(2, '0');
   const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const parseISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -311,51 +312,7 @@
   const FECHA_OK = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '2020-01-01' && v <= '2100-12-31';
   const fc = (p) => compromisos[p.id] || '';
 
-  /* ===== getPillClass: devuelve la clase de color pastel según campo y valor ===== */
-  function getPillClass(field, val) {
-    const v = (val || '').toString().trim();
-    const empty = !v || v === EMPTY || v === SIN_DATOS;
-    switch (field) {
-      case 'sede':
-        if (empty) return 'pill-muted';
-        if (v === 'LIMA SUR') return 'pill-blue';
-        if (v === 'LIMA NORTE') return 'pill-orange';
-        if (v === 'DISTANCIA') return 'pill-purple';
-        return 'pill-muted';
-      case 'carrera':
-        return empty ? 'pill-muted' : 'pill-indigo';
-      case 'modEstudio':
-        if (empty) return 'pill-muted';
-        if (v === 'PRESENCIAL') return 'pill-green';
-        if (v === 'SEMIPRESENCIAL') return 'pill-amber';
-        if (v === 'A DISTANCIA') return 'pill-sky';
-        return 'pill-muted';
-      case 'modIngreso':
-        if (empty) return 'pill-muted';
-        const u = v.toUpperCase();
-        if (u === 'EXAMEN PREFERENTE') return 'pill-teal';
-        if (u === 'TU PRIMERA OPCIÓN') return 'pill-indigo';
-        if (u.includes('INSTITUTO')) return 'pill-orange';
-        if (u === 'TRASLADO EXTERNO' || u === 'SEGUNDA CARRERA') return 'pill-purple';
-        return 'pill-blue';
-      case 'recupero':
-        return v === 'Sí' ? 'pill-pink' : 'pill-gray';
-      case 'dniEstado':
-      case 'certificado':
-        if (empty) return 'pill-muted';
-        if (v === 'Aprobado por Admisión') return 'pill-green';
-        if (v === 'Pendiente') return 'pill-amber';
-        if (v === 'No Aprobado') return 'pill-red';
-        return 'pill-muted';
-      default:
-        return 'pill-muted';
-    }
-  }
-
-  /* ===== REGLA DE VIGENCIA DE 3 DÍAS DESDE REGISTRO =====
-     Lunes 1 -> Día 0 (Lun 1), Día 1 (Mar 2), Día 2 (Mié 3 = último día).
-     Desde Día 3 (Jue 4+) -> Vencido: pasa automáticamente a Recuperables.
-  */
+  /* ===== REGLA DE VIGENCIA DE 3 DÍAS (SOLO REGISTRADO E INSCRITO SIN PAGO) ===== */
   const DIAS_VIGENCIA = 3;
   const autoMovedRecIds = new Set();
   const notifiedVigKeys = new Set();
@@ -371,19 +328,10 @@
     if (dias < 0) return null;
 
     if (dias >= DIAS_VIGENCIA) {
-      return {
-        estado: 'vencido',
-        diasTranscurridos: dias,
-        texto: `Plazo 3d vencido (${dias}d)`
-      };
+      return { estado: 'vencido', diasTranscurridos: dias, texto: `Plazo 3d vencido (${dias}d)` };
     }
     if (dias === DIAS_VIGENCIA - 1) {
-      return {
-        estado: 'hoy',
-        diasTranscurridos: dias,
-        restantes: 0,
-        texto: '¡Vence HOY! (Día 3/3)'
-      };
+      return { estado: 'hoy', diasTranscurridos: dias, restantes: 0, texto: '¡Vence HOY! (Día 3/3)' };
     }
     const restantes = (DIAS_VIGENCIA - 1) - dias;
     return {
@@ -422,9 +370,7 @@
       }
     }
 
-    if (recienVencidos.length > 0) {
-      render(true);
-    }
+    if (recienVencidos.length > 0) render(true);
     renderAlertCenter(vencenHoy);
 
     const alertKey = `${hoyISO()}_${recienVencidos.map((x) => x.id).join(',')}_${vencenHoy.map((x) => x.id).join(',')}`;
@@ -439,9 +385,7 @@
       if ('Notification' in window) {
         if (Notification.permission === 'default') Notification.requestPermission();
         if (Notification.permission === 'granted') {
-          new Notification('CRM Admisión · Alerta de Vigencia (3 días)', {
-            body: partes.join('\n')
-          });
+          new Notification('CRM Admisión · Alerta de Vigencia (3 días)', { body: partes.join('\n') });
         }
       }
     }
@@ -503,22 +447,26 @@
 
     vencenHoy.slice(0, 6).forEach((p) => {
       const chip = el('div', 'alert-chip warn');
+      chip.style.cursor = 'pointer';
       chip.append(
         el('span', 'tag-exp', 'VENCE HOY (Día 3/3)'),
         el('b', '', p.nombres),
         document.createTextNode(telefonoDe(p) ? ` · ${telefonoDe(p)}` : '')
       );
+      chip.addEventListener('click', () => openDrawer(p.id));
       list.append(chip);
     });
 
     todosVencidosSinInscripcion.slice(0, 6).forEach((p) => {
       const v = vigenciaRegistro(p);
       const chip = el('div', 'alert-chip');
+      chip.style.cursor = 'pointer';
       chip.append(
         el('span', 'tag-exp', `Vencido (${v.diasTranscurridos}d) → Recuperable`),
         el('b', '', p.nombres),
         document.createTextNode(telefonoDe(p) ? ` · ${telefonoDe(p)}` : '')
       );
+      chip.addEventListener('click', () => openDrawer(p.id));
       list.append(chip);
     });
 
@@ -528,32 +476,48 @@
   function cobro(p) {
     const f = fc(p);
     if (!f || f > hoyISO()) return null;
-    const tipo = !p.pagoInscripcion ? 'INSCRIPCIÓN' : !p.matricula ? 'MATRÍCULA' : null;
+    const tipo = ['Registrado', 'Inscrito'].includes(nivel(p)) ? 'INSCRIPCIÓN' : !p.matricula ? 'MATRÍCULA' : null;
     return tipo ? { tipo, dias: Math.round((parseISO(hoyISO()) - parseISO(f)) / 86400000) } : null;
   }
   const cobroTxt = (c) => `${c.dias > 0 ? 'Vencido' : 'Hoy'} · cobrar ${c.tipo === 'INSCRIPCIÓN' ? 'inscripción' : 'matrícula'}`;
 
+  /* ===== DEFINICIÓN DE COLUMNAS COMPACTAS (SIN SCROLL HORIZONTAL) ===== */
   const COLS = [
-    { key: 'nombre',    label: 'Nombre',          kind: 'text',   val: (p) => p.nombres || '',          cls: 'name', name: true, edit: 'nombres' },
-    { key: 'correo',    label: 'Correo',          kind: 'text',   val: (p) => p.correo || '',           cls: 'ed', edit: 'correo', ph: 'Agregar correo…' },
-    { key: 'telefono',  label: 'Teléfono',        kind: 'text',   val: (p) => telefonoDe(p),            cls: 'phone ed', edit: 'telefono', ph: 'Agregar…', phone: true },
-    { key: 'fecha',     label: 'F. Registro',     kind: 'text',   val: (p) => p.fechaRegistro || '',    sortVal: (p) => fechaISO(p.fechaRegistro), cls: 'center', edit: 'fechaRegistro' },
-    { key: 'sede',      label: 'Sede',            kind: 'select', val: (p) => p.sede || EMPTY,          cls: 'ed', edit: 'sede', ph: 'Agregar…', options: ['LIMA SUR', 'LIMA NORTE', 'DISTANCIA'] },
-    { key: 'carrera',   label: 'Carrera',         kind: 'select', val: (p) => p.carrera || EMPTY,       cls: 'ed', ph: 'Agregar…' },
-    { key: 'modEst',    label: 'Mod. Estudio',    kind: 'select', val: (p) => p.modalidadEstudio || EMPTY, options: ['PRESENCIAL', 'SEMIPRESENCIAL', 'A DISTANCIA'] },
-    { key: 'modIng',    label: 'Mod. Ingreso',    kind: 'select', val: (p) => p.modalidadIngreso || EMPTY, cls: 'clip', options: ['CARRERAS NO AUTORIZADAS', 'CONVENIO INSTITUTOS', 'DEPORTISTA CALIFICADO (SIN CONVALIDACIÓN)', 'DISCAPACITADO (SIN CONVALIDACIÓN)', 'EGRESADO INSTITUTO', 'EXAMEN DE ADMISIÓN', 'EXAMEN PREFERENTE', 'PREMIO DE EXCELENCIA (1ER. PUESTO)', 'PREMIO DE EXCELENCIA (2DO. PUESTO)', 'SEGUNDA CARRERA', 'TERCIO SUPERIOR', 'TRASLADO EXTERNO', 'TU PRIMERA OPCIÓN', 'UNIVERSIDADES NO LICENCIADAS'] },
-    { key: 'estado',    label: 'Estado Actual',   kind: 'select', val: (p) => p.estado || 'Registrado', sortVal: (p) => RANK[p.estado] ?? 0, badge: (p) => ESTADO_BADGE[p.estado] || 'b-na',
-      options: ['Registrado', 'Inscrito', 'Postulante', 'Ingresante', 'Matriculado'],
-      title: (p) => `Estado asignado manualmente: ${p.estado || 'Registrado'}` },
-    { key: 'recupero',  label: 'Recupero',        kind: 'select', val: (p) => (p.recuperable ? 'Sí' : 'No'), ph: 'No', cls: 'ed',
-      options: ['No', 'Sí'],
-      title: (p) => p.recuperable ? 'Marcado como recuperable (seguimiento pendiente)' : 'No marcado como recuperable' },
-    { key: 'dni',       label: 'DNI (Estado)',    kind: 'select', val: (p) => p.dniEstado || EMPTY,     badge: (p) => docBadge(p.dniEstado), options: ['Aprobado por Admisión', 'No Aprobado', 'Pendiente'] },
-    { key: 'cert',      label: 'Certificado',     kind: 'select', val: (p) => p.certificadoEstado || EMPTY, badge: (p) => docBadge(p.certificadoEstado), options: ['Aprobado por Admisión', 'No Aprobado', 'Pendiente'] },
-    { key: 'fcomp',     label: 'Fecha Compromiso de Pago', kind: 'select', date: true, cls: 'datecell',
-      val: (p) => (fc(p) ? (fc(p) <= hoyISO() ? 'Hoy o vencida' : 'Pendiente') : 'Sin fecha'),
-      sortVal: (p) => fc(p) || '9999-99-99' },
-    { key: 'alerta',    label: 'Alerta / Vigencia 3d', kind: 'select', alert: true,
+    {
+      key: 'nombre',
+      label: 'Alumno',
+      kind: 'text',
+      val: (p) => p.nombres || '',
+      sortVal: (p) => p.nombres || '',
+      cls: 'name'
+    },
+    {
+      key: 'telefono',
+      label: 'Contacto',
+      kind: 'text',
+      val: (p) => telefonoDe(p),
+      cls: 'phone'
+    },
+    {
+      key: 'carrera',
+      label: 'Carrera y Sede',
+      kind: 'select',
+      val: (p) => p.carrera || EMPTY,
+      options: () => [...new Set(prospects.map((p) => p.carrera).filter(Boolean))].sort()
+    },
+    {
+      key: 'estado',
+      label: 'Estado Actual',
+      kind: 'select',
+      val: (p) => nivel(p),
+      sortVal: (p) => RANK[nivel(p)] ?? 0,
+      options: ['Registrado', 'Inscrito', 'Postulante', 'Ingresante', 'Matriculado']
+    },
+    {
+      key: 'alerta',
+      label: 'Alerta / Vigencia 3d',
+      kind: 'select',
+      alert: true,
       val: (p) => {
         const c = cobro(p);
         if (c) return cobroTxt(c);
@@ -569,7 +533,13 @@
         return 0;
       }
     },
-    { key: 'notas',     label: 'Notas y Bitácora', kind: 'text',   val: (p) => p.notas || '', notes: true }
+    {
+      key: 'fcomp',
+      label: 'Compromiso / Ficha',
+      kind: 'select',
+      val: (p) => (fc(p) ? (fc(p) <= hoyISO() ? 'Hoy o vencida' : 'Pendiente') : 'Sin fecha'),
+      sortVal: (p) => fc(p) || '9999-99-99'
+    }
   ];
 
   const cloud = { state: 'init', cfg: null, since: '', fullAt: 0, loading: false, demo: false, lastOkAt: 0 };
@@ -670,7 +640,10 @@
       for (const k of Object.keys(cur)) if (!(k in r)) delete cur[k];
       Object.assign(cur, r); changed = true;
     }
-    if (changed) rebuildCompromisos();
+    if (changed) {
+      rebuildCompromisos();
+      if (activeDrawerId) renderDrawerContent(activeDrawerId);
+    }
     return changed;
   }
 
@@ -700,6 +673,7 @@
       setState('ok'); hideBar();
       cloud.loading = false;
       render(true);
+      if (activeDrawerId) renderDrawerContent(activeDrawerId);
       procesarVencimientos3Dias();
     } catch (e) {
       cloud.loading = false;
@@ -781,10 +755,6 @@
     return SYNONYMS[field].some((syn) => n === syn || n.includes(syn));
   }
 
-  function normHeader(h) {
-    return norm(h);
-  }
-
   function poblarImportModal() {
     const wb = importData.wb;
     const sheetSel = $('importSheet');
@@ -807,7 +777,6 @@
       headerSel.append(opt);
     }
     headerSel.value = importData.headerIdx;
-
     renderImportMapping();
   }
 
@@ -857,7 +826,6 @@
       autoMap.apellidos = apIdx;
       autoMap.nombres = nomIdx;
     }
-
     if (autoMap.nombre === undefined && autoMap.apellidos !== undefined && autoMap.nombres !== undefined) {
       autoMap.nombre = -1;
     }
@@ -904,9 +872,6 @@
     const dataRows = rawRows.slice(headerIdx + 1).filter((r) => r.some((v) => String(v ?? '').trim() !== ''));
     const previewRows = dataRows.slice(0, 3);
 
-    const mapping = {};
-    importData.columns.forEach((col) => { mapping[col.key] = col.selected; });
-
     const previewDiv = $('importPreview');
     previewDiv.innerHTML = '';
 
@@ -917,12 +882,12 @@
 
     if (!previewRows.length) {
       previewDiv.append(document.createElement('div')).textContent = 'Sin filas de datos.';
-      updateImportCount(0);
+      $('importSave').textContent = 'Importar 0 registros';
       return;
     }
 
     const table = document.createElement('table');
-    table.style.cssText = 'width:100%;font-size:11px;border-collapse:collapse;';
+    table.style.cssText = 'width:100%;font-size:11px;border-collapse:collapse;min-width:0;';
     const thead = document.createElement('thead');
     const hr = document.createElement('tr');
     importData.columns.filter((c) => c.selected !== '').forEach((col) => {
@@ -948,12 +913,7 @@
     table.append(tbody);
     previewDiv.append(table);
 
-    updateImportCount(dataRows.length);
-  }
-
-  function updateImportCount(n) {
-    const btn = $('importSave');
-    btn.textContent = `Importar ${n} registro${n !== 1 ? 's' : ''}`;
+    $('importSave').textContent = `Importar ${dataRows.length} registro${dataRows.length !== 1 ? 's' : ''}`;
   }
 
   async function doImportFromModal() {
@@ -1070,7 +1030,6 @@
     const rawRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
     importData.rawRows = rawRows;
     importData.headerIdx = findHeaderRow(rawRows);
-    $('importHeaderRow').value = importData.headerIdx;
     const headerSel = $('importHeaderRow');
     headerSel.innerHTML = '';
     for (let i = 0; i < Math.min(15, rawRows.length); i++) {
@@ -1090,7 +1049,6 @@
   });
 
   $('importCancel').addEventListener('click', () => $('importDlg').close());
-
   $('importSave').addEventListener('click', async () => {
     $('importDlg').close();
     await doImportFromModal();
@@ -1116,9 +1074,11 @@
   function renderDash() {
     const ym = $('dashMes').value, meta = parseInt(dashCfg.meta, 10) || 0;
     const set = prospects.filter((p) => delMes(p, ym));
-    const mat = set.filter((p) => p.matricula).length;
+    const mat = set.filter((p) => p.matricula || nivel(p) === 'Matriculado').length;
+    const ing = set.filter((p) => p.ingresante || nivel(p) === 'Ingresante').length;
+    const pos = set.filter((p) => p.postulante || nivel(p) === 'Postulante').length;
     const txt = (id, v) => { $(id).textContent = v; };
-    txt('dMatV', mat); txt('dIngV', set.filter((p) => p.ingresante).length); txt('dPosV', set.filter((p) => p.postulante).length);
+    txt('dMatV', mat); txt('dIngV', ing); txt('dPosV', pos);
     txt('dIngS', `de ${set.length} registrados`); txt('dPosS', `de ${set.length} registrados`);
     if (meta <= 0) {
       txt('dMatS', 'Define tu meta mensual'); $('dMatBar').style.width = '0%';
@@ -1147,6 +1107,15 @@
     localStorage.setItem(DASH_KEY, JSON.stringify(dashCfg));
   });
 
+  // Botón colapsar/expandir Dashboard
+  if ($('btnToggleDash')) {
+    $('btnToggleDash').addEventListener('click', () => {
+      const dash = $('dash');
+      const collapsed = dash.classList.toggle('is-collapsed');
+      $('btnToggleDash').textContent = collapsed ? 'Mostrar resumen' : 'Ocultar resumen';
+    });
+  }
+
   async function cloudPatch(id, fields, manual) {
     if (cloud.demo) return { ok: true };
     const p = prospects.find((x) => x.id === id);
@@ -1172,23 +1141,64 @@
     return { ok: true };
   }
 
-  async function saveNote(p, text, node) {
-    const old = p.notas || '';
-    p.notas = text; if (node) node.value = text;
-    node?.classList.add('saving');
-    const r = await cloudPatch(p.id, { notas: text });
-    node?.classList.remove('saving');
-    if (!r.ok) { p.notas = old; if (node) node.value = old; snack('Error: ' + r.error, 6000); }
-    else if (!r.queued) snack('Bitácora guardada ✓', 1500, true);
+  async function cambiarEstadoProspecto(p, nuevoEstado) {
+    const oldEstado = p.estado;
+    const oldRec = p.recuperable;
+    p.estado = nuevoEstado;
+    p.pagoInscripcion = (nuevoEstado === 'Inscrito');
+    p.postulante = (nuevoEstado === 'Postulante');
+    p.ingresante = (nuevoEstado === 'Ingresante');
+    p.matricula = (nuevoEstado === 'Matriculado');
+
+    const patchFields = {
+      estado: nuevoEstado,
+      pagoInscripcion: p.pagoInscripcion,
+      postulante: p.postulante,
+      ingresante: p.ingresante,
+      matricula: p.matricula
+    };
+    const manualFlags = { estado: true, pagoInscripcion: true, postulante: true, ingresante: true, matricula: true };
+
+    // Salida automática de Recuperables al avanzar a Postulante, Ingresante o Matriculado
+    if (['Postulante', 'Ingresante', 'Matriculado'].includes(nuevoEstado) && p.recuperable) {
+      p.recuperable = false;
+      patchFields.recuperable = false;
+      manualFlags.recuperable = true;
+      const now = new Date();
+      const stamp = `${pad(now.getDate())}/${pad(now.getMonth() + 1)} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      const notaSal = `[${stamp} - Sistema]: Salió de Recuperables al pasar a ${nuevoEstado}`;
+      p.notas = p.notas ? `${notaSal} | ${p.notas}` : notaSal;
+      patchFields.notas = p.notas;
+    }
+
+    render(true);
+    if (activeDrawerId === p.id) renderDrawerContent(p.id);
+
+    const r = await cloudPatch(p.id, patchFields, manualFlags);
+    if (!r.ok && !r.queued) {
+      p.estado = oldEstado;
+      p.recuperable = oldRec;
+      render(true);
+      if (activeDrawerId === p.id) renderDrawerContent(p.id);
+      snack('Error al guardar estado', 3500);
+    } else {
+      snack(`Estado actualizado a ${nuevoEstado} ✓`, 2000, true);
+      procesarVencimientos3Dias();
+    }
   }
 
-  function appendTipificacion(p, label, inputNode) {
-    const now = new Date();
-    const stamp = `${pad(now.getDate())}/${pad(now.getMonth() + 1)} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    const quien = ((cloud.cfg && cloud.cfg.user) || 'Agente').split(' ')[0];
-    const prefix = `[${stamp} - ${quien}]: ${label}`;
-    const prev = (p.notas || '').trim();
-    saveNote(p, prev ? `${prefix} | ${prev}` : prefix, inputNode);
+  async function saveNote(p, text) {
+    const old = p.notas || '';
+    p.notas = text;
+    if (activeDrawerId === p.id) renderDrawerTimeline(p);
+    const r = await cloudPatch(p.id, { notas: text });
+    if (!r.ok) {
+      p.notas = old;
+      if (activeDrawerId === p.id) renderDrawerTimeline(p);
+      snack('Error: ' + r.error, 6000);
+    } else if (!r.queued) {
+      snack('Bitácora guardada ✓', 1500, true);
+    }
   }
 
   async function setCompromiso(id, value) {
@@ -1198,6 +1208,7 @@
     if (value) { compromisos[id] = value; p.compromiso = value; }
     else { delete compromisos[id]; delete compromisosHora[id]; delete p.compromiso; delete p.compromisoHora; }
     render(true);
+    if (activeDrawerId === id) renderDrawerContent(id);
     await cloudPatch(id, { compromiso: value || '' });
   }
 
@@ -1214,52 +1225,6 @@
     await cloudPatch(id, { compromisoHora: value || '' });
   }
 
-  const FIELD_LABEL = { correo: 'Correo', telefono: 'Teléfono', sede: 'Sede', carrera: 'Carrera' };
-  async function saveField(p, field, value) {
-    const fields = field === 'telefono' ? { telefono: value, celular: value } : { [field]: value };
-    const manual = { [field]: !!value };
-    Object.assign(p, fields);
-    p.manual = { ...(p.manual || {}) };
-    if (value) p.manual[field] = true; else delete p.manual[field];
-    return await cloudPatch(p.id, fields, manual);
-  }
-
-  function editable(p, field, current, placeholder) {
-    const sinDatos = current === SIN_DATOS;
-    const shown = !current || current === EMPTY || sinDatos ? '' : current;
-    const d = el('div', 'editable');
-    d.setAttribute('contenteditable', 'true'); d.spellcheck = false;
-    d.dataset.id = p.id; d.dataset.col = field; d.dataset.orig = shown;
-    d.dataset.placeholder = sinDatos ? SIN_DATOS : placeholder;
-    d.textContent = shown;
-    d.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); d.blur(); }
-      else if (e.key === 'Escape') { d.textContent = d.dataset.orig; d.blur(); }
-    });
-    d.addEventListener('focusout', () => { commitEdit(d, p, field); setTimeout(flushRender, 0); });
-    return d;
-  }
-
-  async function commitEdit(node, p, field) {
-    const raw = node.textContent.replace(/\s+/g, ' ').trim();
-    const orig = node.dataset.orig || '';
-    if (raw === orig) { node.textContent = orig; return; }
-    let value = raw;
-    if (field === 'correo' && raw) {
-      if (!EMAIL_RE.test(raw)) { node.textContent = orig; return snack('Correo inválido', 3500); }
-      value = raw.toLowerCase();
-    } else if (field === 'telefono' && raw) {
-      value = normalizePhones(raw);
-      if (!value) { node.textContent = orig; return snack('Teléfono inválido (6 a 15 dígitos)', 3500); }
-    }
-    node.textContent = value; node.dataset.orig = value;
-    node.closest('td')?.classList.toggle('manual', !!value);
-    node.classList.add('saving');
-    const r = await saveField(p, field, value);
-    node.classList.remove('saving');
-    if (r.ok && !r.queued) snack('Guardado ✓', 1500, true);
-  }
-
   function view() {
     const active = COLS.filter((c) => filters[c.key]);
     const ym = $('filtroMes').value;
@@ -1272,7 +1237,7 @@
       }
       if (onlyAlerts && !cobro(p)) return false;
       if (ym && !delMes(p, ym)) return false;
-      if (q && !norm(`${p.nombres} ${telefonoDe(p)} ${p.correo} ${p.dni || ''}`).includes(q)) return false;
+      if (q && !norm(`${p.nombres} ${telefonoDe(p)} ${p.correo} ${p.carrera} ${p.sede} ${p.notas || ''}`).includes(q)) return false;
       return active.every((c) => {
         const f = filters[c.key], v = c.val(p);
         return c.kind === 'select' ? v === f : norm(v).includes(norm(f));
@@ -1295,11 +1260,11 @@
     const n = (fn) => prospects.filter(fn).length;
     const kpis = [
       ['Registrados', prospects.length, 'users', 'tone-neutral'],
-      ['Postulantes', n((p) => p.postulante), 'clipboard', 'tone-warn'],
-      ['Inscritos', n((p) => p.pagoInscripcion), 'card', 'tone-brand'],
-      ['Ingresantes', n((p) => p.ingresante), 'award', 'tone-info'],
+      ['Postulantes', n((p) => p.postulante || nivel(p) === 'Postulante'), 'clipboard', 'tone-warn'],
+      ['Inscritos', n((p) => p.pagoInscripcion || nivel(p) === 'Inscrito'), 'card', 'tone-brand'],
+      ['Ingresantes', n((p) => p.ingresante || nivel(p) === 'Ingresante'), 'award', 'tone-info'],
       ['Recuperables', n((p) => esRecuperable(p)), 'bell', 'tone-rec'],
-      ['Matriculados', n((p) => p.matricula), 'checkCircle', 'tone-ok']
+      ['Matriculados', n((p) => p.matricula || nivel(p) === 'Matriculado'), 'checkCircle', 'tone-ok']
     ];
     const card = (tag, cls, ico, value, label) => {
       const box = el(tag, 'kpi ' + cls);
@@ -1358,8 +1323,9 @@
       const c = COLS.find((x) => x.key === s.dataset.key);
       const cur = filters[c.key] || '';
       const opts = [new Option('Todos', '')];
-      if (c.options) {
-        c.options.forEach((v) => opts.push(new Option(v, v)));
+      const rawOpts = typeof c.options === 'function' ? c.options() : c.options;
+      if (rawOpts) {
+        rawOpts.forEach((v) => opts.push(new Option(v, v)));
       } else {
         const values = [...new Set(prospects.map(c.val))].sort((a, b) =>
           c.sortVal ? (RANK[a] ?? 99) - (RANK[b] ?? 99) : String(a).localeCompare(String(b), 'es')
@@ -1407,20 +1373,6 @@
     placePop(popEl, anchor); pop = popEl; popAnchor = anchor; anchor.classList.add('open');
   }
 
-  function openTipiMenu(p, anchor, inputNode) {
-    const wasSame = popAnchor === anchor; closePop(); if (wasSame) return;
-    const popEl = el('div', 'wa-pop');
-    const head = el('div', 'wa-pop-head'); head.append('Tipificar llamada a ', el('b', '', primerNombre(p) || p.nombres)); popEl.append(head);
-    for (const tp of TIPIFICACIONES) {
-      const btn = el('button', 'wa-item'); btn.type = 'button';
-      const box = el('div'); box.append(el('b', '', tp.label), el('span', '', tp.desc));
-      btn.append(icon('tag', 15), box);
-      btn.addEventListener('click', () => { closePop(); appendTipificacion(p, tp.label, inputNode); });
-      popEl.append(btn);
-    }
-    placePop(popEl, anchor); pop = popEl; popAnchor = anchor; anchor.classList.add('open');
-  }
-
   function openEstadoMenu(p, anchor) {
     const wasSame = popAnchor === anchor; closePop(); if (wasSame) return;
     const popEl = el('div', 'wa-pop');
@@ -1438,100 +1390,21 @@
       btn.append(box);
       btn.addEventListener('click', async () => {
         closePop();
-        const old = p.estado;
-        p.estado = est.val;
-        p.pagoInscripcion = (est.val === 'Inscrito');
-        p.postulante = (est.val === 'Postulante');
-        p.ingresante = (est.val === 'Ingresante');
-        p.matricula = (est.val === 'Matriculado');
-        anchor.className = 'estado-badge ' + est.cls;
-        anchor.textContent = est.val + ' ';
-        const chev = el('span', 'chevron', '▾');
-        anchor.append(chev);
-        const r = await cloudPatch(p.id, {
-          estado: est.val,
-          pagoInscripcion: p.pagoInscripcion,
-          postulante: p.postulante,
-          ingresante: p.ingresante,
-          matricula: p.matricula
-        }, { estado: true, pagoInscripcion: true, postulante: true, ingresante: true, matricula: true });
-        if (!r.ok && !r.queued) { p.estado = old; anchor.className = 'estado-badge estado-' + old; anchor.textContent = old + ' '; const chev2 = el('span', 'chevron', '▾'); anchor.append(chev2); snack('Error al guardar estado', 3500); }
-        else { render(true); procesarVencimientos3Dias(); }
+        await cambiarEstadoProspecto(p, est.val);
       });
       popEl.append(btn);
     }
     placePop(popEl, anchor); pop = popEl; popAnchor = anchor; anchor.classList.add('open');
   }
 
-  /* ===== openCellPopover: menú flotante genérico para celdas con pill-btn ===== */
-  function openCellPopover(anchor, prospectId, field) {
-    const wasSame = popAnchor === anchor; closePop(); if (wasSame) return;
-    const p = prospects.find((x) => x.id === prospectId);
-    if (!p) return;
-
-    const optionsMap = {
-      sede: ['LIMA SUR', 'LIMA NORTE', 'DISTANCIA'],
-      carrera: () => {
-        const base = carrerasPara(p.sede, p.modalidadEstudio);
-        const vals = [...new Set([...base, p.carrera].filter(Boolean))];
-        return vals.length ? vals : ['(Sin carreras disponibles)'];
-      },
-      modEstudio: ['PRESENCIAL', 'SEMIPRESENCIAL', 'A DISTANCIA'],
-      modIngreso: ['CARRERAS NO AUTORIZADAS', 'CONVENIO INSTITUTOS', 'DEPORTISTA CALIFICADO (SIN CONVALIDACIÓN)', 'DISCAPACITADO (SIN CONVALIDACIÓN)', 'EGRESADO INSTITUTO', 'EXAMEN DE ADMISIÓN', 'EXAMEN PREFERENTE', 'PREMIO DE EXCELENCIA (1ER. PUESTO)', 'PREMIO DE EXCELENCIA (2DO. PUESTO)', 'SEGUNDA CARRERA', 'TERCIO SUPERIOR', 'TRASLADO EXTERNO', 'TU PRIMERA OPCIÓN', 'UNIVERSIDADES NO LICENCIADAS'],
-      recupero: ['No', 'Sí'],
-      dniEstado: ['Aprobado por Admisión', 'No Aprobado', 'Pendiente'],
-      certificado: ['Aprobado por Admisión', 'No Aprobado', 'Pendiente']
-    };
-
-    const popEl = el('div', 'wa-pop');
-    const labelMap = { sede: 'Sede', carrera: 'Carrera', modEstudio: 'Modalidad de Estudio', modIngreso: 'Modalidad de Ingreso', recupero: 'Recupero', dniEstado: 'DNI (Estado)', certificado: 'Certificado' };
-    const head = el('div', 'wa-pop-head'); head.append(labelMap[field] + ' de ', el('b', '', primerNombre(p) || p.nombres)); popEl.append(head);
-
-    const opts = typeof optionsMap[field] === 'function' ? optionsMap[field]() : optionsMap[field];
-    for (const opt of opts) {
-      const btn = el('button', 'wa-item'); btn.type = 'button';
-      const pillCls = getPillClass(field, opt);
-      const box = el('div'); box.append(el('span', 'badge ' + pillCls, opt));
-      btn.append(box);
-      btn.addEventListener('click', async () => {
-        closePop();
-        let newVal = opt;
-        if (opt === '(Sin carreras disponibles)') return;
-
-        const fieldMap = {
-          sede: { prop: 'sede', apiKey: 'sede' },
-          carrera: { prop: 'carrera', apiKey: 'carrera' },
-          modEstudio: { prop: 'modalidadEstudio', apiKey: 'modalidadEstudio' },
-          modIngreso: { prop: 'modalidadIngreso', apiKey: 'modalidadIngreso' },
-          recupero: { prop: 'recuperable', apiKey: 'recuperable', transform: (v) => v === 'Sí' },
-          dniEstado: { prop: 'dniEstado', apiKey: 'dniEstado' },
-          certificado: { prop: 'certificadoEstado', apiKey: 'certificadoEstado' }
-        };
-        const fm = fieldMap[field];
-        const value = fm.transform ? fm.transform(newVal) : newVal;
-
-        p[fm.prop] = value;
-        anchor.className = 'pill-btn ' + getPillClass(field, newVal);
-        anchor.textContent = newVal + ' ▾';
-
-        const r = await cloudPatch(p.id, { [fm.apiKey]: value }, { [fm.apiKey]: true });
-        if (!r.ok && !r.queued) {
-          p[fm.prop] = fm.transform ? (fm.transform === (v => v === 'Sí') ? false : '') : '';
-          anchor.className = 'pill-btn ' + getPillClass(field, p[fm.prop]);
-          anchor.textContent = (p[fm.prop] || EMPTY) + ' ▾';
-          snack('Error al guardar ' + labelMap[field].toLowerCase(), 3500);
-        } else {
-          render(true);
-        }
-      });
-      popEl.append(btn);
-    }
-    placePop(popEl, anchor); pop = popEl; popAnchor = anchor; anchor.classList.add('open');
-  }
-
-  document.addEventListener('click', (e) => { if (pop && !pop.contains(e.target) && !e.target.closest('.wa-trigger, .tipi-trigger, .estado-badge, .pill-btn')) closePop(); });
+  document.addEventListener('click', (e) => {
+    if (pop && !pop.contains(e.target) && !e.target.closest('.wa-trigger, .estado-badge')) closePop();
+  });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closePop();
+    if (e.key === 'Escape') {
+      if (pop) closePop();
+      else if (activeDrawerId) closeDrawer();
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('globalSearch')?.focus(); }
   });
 
@@ -1555,6 +1428,288 @@
     snack('Llamando a ' + num + ' (copiado al portapapeles) ✓', 4500, true);
   }
 
+  /* ==================== 7. PANEL LATERAL DESLIZABLE (DRAWER) ==================== */
+  function openDrawer(id) {
+    const p = prospects.find((x) => x.id === id);
+    if (!p) return;
+    activeDrawerId = id;
+    $('drawerBackdrop').hidden = false;
+    $('prospectDrawer').hidden = false;
+    renderDrawerContent(id);
+    document.querySelectorAll('#body tr[data-id]').forEach((tr) => {
+      tr.classList.toggle('is-selected', tr.dataset.id === id);
+    });
+  }
+
+  function closeDrawer() {
+    activeDrawerId = null;
+    $('drawerBackdrop').hidden = true;
+    $('prospectDrawer').hidden = true;
+    document.querySelectorAll('#body tr.is-selected').forEach((tr) => tr.classList.remove('is-selected'));
+  }
+
+  function renderDrawerTimeline(p) {
+    const tl = $('drwTimeline');
+    if (!tl) return;
+    tl.innerHTML = '';
+    const notas = String(p.notas || '').split('|').map((s) => s.trim()).filter(Boolean);
+    if (!notas.length) {
+      tl.append(el('div', 'timeline-empty', 'Aún no hay notas registradas para este prospecto.'));
+      return;
+    }
+    notas.forEach((n) => {
+      tl.append(el('div', 'timeline-item', n));
+    });
+  }
+
+  function renderDrawerContent(id) {
+    const p = prospects.find((x) => x.id === id);
+    if (!p) return closeDrawer();
+
+    // Cabecera y badges
+    const est = nivel(p);
+    const badges = $('drwBadges');
+    badges.innerHTML = '';
+    badges.append(el('span', 'badge estado-' + est, est));
+    if (esRecuperable(p)) badges.append(el('span', 'badge b-rec', 'Recuperable'));
+    const vig = vigenciaRegistro(p);
+    if (vig) {
+      const clsMap = { vencido: 'b-vig-exp', hoy: 'b-vig-hoy', vigente: vig.restantes === 1 ? 'b-vig-warn' : 'b-vig-ok' };
+      badges.append(el('span', 'badge ' + clsMap[vig.estado], vig.texto));
+    }
+
+    $('drwNombre').value = p.nombres || '';
+    const fReg = fechaISO(p.fechaRegistro) ? fmtFecha(fechaISO(p.fechaRegistro)) : (p.fechaRegistro || 'Sin fecha');
+    $('drwSub').textContent = `Registro: ${fReg} · Asesor: ${p.owner || cloud.cfg?.user || 'Sin asignar'}`;
+
+    // Barra rápida de comunicación (Llamar Five9 + WhatsApp Plantillas)
+    const qbar = $('drwQuickBar');
+    qbar.innerHTML = '';
+    const num = waNumber(p);
+
+    const btnCall = el('button', 'btn small', '');
+    btnCall.type = 'button';
+    btnCall.append(icon('phone', 14), document.createTextNode(telefonoDe(p) ? `Llamar (${telefonoDe(p)})` : 'Sin teléfono'));
+    if (!num) btnCall.disabled = true;
+    btnCall.addEventListener('click', () => dialInFive9(p));
+
+    const btnWa = el('button', 'btn small', '');
+    btnWa.type = 'button';
+    btnWa.style.color = 'var(--wa)';
+    btnWa.append(icon('wa', 14), document.createTextNode('WhatsApp (Plantillas)'));
+    btnWa.addEventListener('click', (e) => { e.stopPropagation(); openWaMenu(p, btnWa); });
+
+    qbar.append(btnCall, btnWa);
+    if (p.intentosLlamada > 0) {
+      qbar.append(el('span', 'call-badge', `${p.intentosLlamada} llamada(s)`));
+    }
+
+    // Inputs de Contacto y Registro
+    $('drwTelefono').value = telefonoDe(p);
+    $('drwFecha').value = fechaISO(p.fechaRegistro);
+    $('drwCorreo').value = p.correo || '';
+
+    // Estado y Académico
+    $('drwEstado').value = est;
+    $('drwRecupero').value = p.recuperable ? 'Sí' : 'No';
+    $('drwSede').value = (p.sede || '').toUpperCase();
+    $('drwModEst').value = (p.modalidadEstudio || '').toUpperCase();
+
+    // Poblar carreras dinámicamente
+    const carSel = $('drwCarrera');
+    const listaCarreras = [...new Set([...carrerasPara(p.sede, p.modalidadEstudio), p.carrera].filter(Boolean))];
+    carSel.replaceChildren(new Option('Sin datos', ''), ...listaCarreras.map((c) => new Option(c, c)));
+    carSel.value = p.carrera || '';
+
+    // Poblar modalidad de ingreso
+    const modIngSel = $('drwModIng');
+    const listaModIng = [...new Set([...MODALIDADES_INGRESO, p.modalidadIngreso].filter(Boolean))];
+    modIngSel.replaceChildren(new Option('Sin datos', ''), ...listaModIng.map((m) => new Option(m, m)));
+    modIngSel.value = p.modalidadIngreso || '';
+
+    // Documentos y Compromiso
+    $('drwDni').value = p.dniEstado || '';
+    $('drwCert').value = p.certificadoEstado || '';
+    $('drwCompromiso').value = fc(p);
+    $('drwHora').value = compromisosHora[p.id] || '';
+
+    // Bitácora
+    renderDrawerTimeline(p);
+  }
+
+  // Enlazar eventos del Drawer una sola vez
+  $('drwClose').addEventListener('click', closeDrawer);
+  $('drwDoneBtn').addEventListener('click', closeDrawer);
+  $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+  $('drwNombre').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    const val = $('drwNombre').value.trim().toUpperCase();
+    if (!val || val === p.nombres) { $('drwNombre').value = p.nombres; return; }
+    p.nombres = val;
+    render(true);
+    await cloudPatch(p.id, { nombres: val }, { nombres: true });
+    snack('Nombre actualizado ✓', 1500, true);
+  });
+
+  $('drwTelefono').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    const raw = $('drwTelefono').value.trim();
+    const val = raw ? normalizePhones(raw) : '';
+    if (raw && !val) { $('drwTelefono').value = telefonoDe(p); return snack('Teléfono inválido (6 a 15 dígitos)', 3500); }
+    p.telefono = val; p.celular = val;
+    render(true);
+    renderDrawerContent(p.id);
+    await cloudPatch(p.id, { telefono: val, celular: val }, { telefono: !!val });
+    snack('Teléfono guardado ✓', 1500, true);
+  });
+
+  $('drwCorreo').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    const raw = $('drwCorreo').value.trim().toLowerCase();
+    if (raw && !EMAIL_RE.test(raw)) { $('drwCorreo').value = p.correo || ''; return snack('Correo inválido', 3500); }
+    p.correo = raw;
+    render(false);
+    await cloudPatch(p.id, { correo: raw }, { correo: !!raw });
+    snack('Correo guardado ✓', 1500, true);
+  });
+
+  $('drwFecha').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    const iso = $('drwFecha').value;
+    const fmt = iso ? fmtFecha(iso) : '';
+    p.fechaRegistro = fmt;
+    render(true);
+    renderDrawerContent(p.id);
+    await cloudPatch(p.id, { fechaRegistro: fmt }, { fechaRegistro: !!fmt });
+    procesarVencimientos3Dias();
+  });
+
+  $('drwEstado').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    await cambiarEstadoProspecto(p, $('drwEstado').value);
+  });
+
+  $('drwRecupero').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    const val = $('drwRecupero').value === 'Sí';
+    p.recuperable = val;
+    render(true);
+    renderDrawerContent(p.id);
+    await cloudPatch(p.id, { recuperable: val }, { recuperable: true });
+    snack(val ? 'Movido a Recuperables ✓' : 'Quitado de Recuperables ✓', 1800, true);
+  });
+
+  $('drwSede').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    p.sede = $('drwSede').value;
+    render(true);
+    renderDrawerContent(p.id);
+    await cloudPatch(p.id, { sede: p.sede }, { sede: true });
+    snack('Sede actualizada ✓', 1500, true);
+  });
+
+  $('drwModEst').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    p.modalidadEstudio = $('drwModEst').value;
+    render(true);
+    renderDrawerContent(p.id);
+    await cloudPatch(p.id, { modalidadEstudio: p.modalidadEstudio }, { modalidadEstudio: true });
+    snack('Modalidad actualizada ✓', 1500, true);
+  });
+
+  $('drwCarrera').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    p.carrera = $('drwCarrera').value;
+    render(true);
+    await cloudPatch(p.id, { carrera: p.carrera }, { carrera: true });
+    snack('Carrera actualizada ✓', 1500, true);
+  });
+
+  $('drwModIng').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    p.modalidadIngreso = $('drwModIng').value;
+    render(false);
+    await cloudPatch(p.id, { modalidadIngreso: p.modalidadIngreso }, { modalidadIngreso: true });
+    snack('Modalidad de ingreso actualizada ✓', 1500, true);
+  });
+
+  $('drwDni').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    p.dniEstado = $('drwDni').value;
+    render(false);
+    await cloudPatch(p.id, { dniEstado: p.dniEstado }, { dniEstado: true });
+    snack('Estado DNI actualizado ✓', 1500, true);
+  });
+
+  $('drwCert').addEventListener('change', async () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    p.certificadoEstado = $('drwCert').value;
+    render(false);
+    await cloudPatch(p.id, { certificadoEstado: p.certificadoEstado }, { certificadoEstado: true });
+    snack('Estado Certificado actualizado ✓', 1500, true);
+  });
+
+  $('drwCompromiso').addEventListener('change', () => {
+    if (activeDrawerId) setCompromiso(activeDrawerId, $('drwCompromiso').value);
+  });
+
+  $('drwHora').addEventListener('change', () => {
+    if (activeDrawerId) setHora(activeDrawerId, $('drwHora').value);
+  });
+
+  async function addNoteFromDrawer() {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    const txt = $('drwNuevaNota').value.trim();
+    if (!txt) return;
+    const now = new Date();
+    const stamp = `${pad(now.getDate())}/${pad(now.getMonth() + 1)} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    const quien = ((cloud.cfg && cloud.cfg.user) || 'Agente').split(' ')[0];
+    const entry = `[${stamp} - ${quien}]: ${txt}`;
+    const updated = p.notas ? `${entry} | ${p.notas}` : entry;
+    $('drwNuevaNota').value = '';
+    await saveNote(p, updated);
+    render(false);
+  }
+
+  $('drwAddNotaBtn').addEventListener('click', addNoteFromDrawer);
+  $('drwNuevaNota').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addNoteFromDrawer(); }
+  });
+
+  $('drwDeleteBtn').addEventListener('click', () => {
+    const p = prospects.find((x) => x.id === activeDrawerId);
+    if (!p) return;
+    if (!confirm('¿Eliminar definitivamente a ' + p.nombres + '?')) return;
+    if (!cloud.demo) {
+      API.deleteOne(p.id).then(() => {
+        prospects = prospects.filter((x) => x.id !== p.id);
+        closeDrawer();
+        render(true);
+        snack('Prospecto eliminado ✓', 3000, true);
+      }).catch(() => snack('Error al eliminar', 3500));
+    } else {
+      prospects = prospects.filter((x) => x.id !== p.id);
+      closeDrawer();
+      render(true);
+      snack('Prospecto eliminado ✓ (demo)', 3000, true);
+    }
+  });
+
+  /* ==================== 8. RENDER DE TABLA COMPACTA ==================== */
   function skeletonRow() {
     const tr = el('tr', 'skel');
     for (let i = 0; i <= COLS.length; i++) { const td = el('td'); td.append(el('span')); tr.append(td); }
@@ -1585,178 +1740,115 @@
     } else {
       const frag = document.createDocumentFragment();
       const firstUnpinned = rows.findIndex((p) => !cobro(p));
+
       rows.forEach((p, idx) => {
         const cob = cobro(p);
-        const tr = el('tr'); tr.dataset.id = p.id;
+        const est = nivel(p);
+        const tr = el('tr');
+        tr.dataset.id = p.id;
         if (saving.has(p.id)) tr.classList.add('saving');
         if (cob) tr.classList.add('row-alert');
         if (esRecuperable(p)) tr.classList.add('rec-row');
+        if (activeDrawerId === p.id) tr.classList.add('is-selected');
         if (idx > 0 && idx === firstUnpinned) tr.classList.add('pin-end');
+
+        // Al hacer clic en la fila, abrir ficha lateral
+        tr.addEventListener('click', () => openDrawer(p.id));
+
+        // 1. Columna #
         tr.append(el('td', 'n', String(idx + 1)));
-        COLS.forEach((c) => {
-          const td = el('td', c.cls || '');
-          const v = c.val(p);
-          if (c.name) {
-            const cell = el('div', 'cell');
-            const span = el('span', 'txt', p.nombres || ''); span.title = p.nombres || '';
-            span.contentEditable = 'true'; span.spellcheck = false;
-            span.dataset.id = p.id; span.dataset.col = 'nombres'; span.dataset.orig = p.nombres || '';
-            span.addEventListener('keydown', (e) => {
-              if (e.key === 'Enter') { e.preventDefault(); span.blur(); }
-              else if (e.key === 'Escape') { span.textContent = span.dataset.orig; span.blur(); }
-            });
-            span.addEventListener('focusout', async () => {
-              const raw = span.textContent.trim().toUpperCase();
-              const orig = span.dataset.orig || '';
-              if (raw === orig) { span.textContent = orig; return; }
-              span.textContent = raw; span.dataset.orig = raw;
-              span.classList.add('saving');
-              try {
-                const r = await cloudPatch(p.id, { nombres: raw }, { nombres: true });
-                span.classList.remove('saving');
-                if (!r.ok && !r.queued) snack('Error al guardar nombre', 3500);
-                else render(true);
-              } catch (_) { span.classList.remove('saving'); render(false); }
-            });
-            cell.append(span);
-            if (WA_MENU_ESTADOS.includes(nivel(p))) {
-              const btn = iconBtn('button', 'wa', 'wa wa-trigger', 'Plantillas de WhatsApp');
-              btn.addEventListener('click', (e) => { e.stopPropagation(); openWaMenu(p, btn); });
-              cell.append(btn);
-            }
-            td.append(cell);
-          } else if (c.phone) {
-            if (esManual(p, 'telefono')) td.classList.add('manual');
-            const cell = el('div', 'cell');
-            cell.append(editable(p, 'telefono', telefonoDe(p), c.ph));
-            if (p.intentosLlamada > 0) cell.append(el('span', 'call-badge', `${p.intentosLlamada}×`));
-            const num = waNumber(p);
-            const call = iconBtn('button', 'phone', 'call', 'Copiar teléfono y abrir Five9');
-            if (!num) call.disabled = true;
-            call.addEventListener('click', (e) => { e.stopPropagation(); dialInFive9(p); });
-            cell.append(call);
-            if (cob) {
-              const wa = iconBtn('a', 'wa', 'wa', 'Recordar compromiso por WhatsApp');
-              if (num) { wa.href = `whatsapp://send?phone=${num}&text=${encodeURIComponent(WA_MENSAJE(p, cob))}`; }
-              else wa.setAttribute('aria-disabled', 'true');
-              cell.append(wa);
-            }
-            td.append(cell);
-          } else if (c.key === 'estado') {
-            const estadoClase = 'estado-' + (p.estado || 'Registrado');
-            const btn = el('button', 'estado-badge ' + estadoClase, (p.estado || 'Registrado') + ' ');
-            const chev = el('span', 'chevron', '▾');
-            btn.append(chev);
-            btn.type = 'button';
-            btn.title = 'Cambiar estado';
-            btn.addEventListener('click', (e) => { e.stopPropagation(); openEstadoMenu(p, btn); });
-            td.append(btn);
-          } else if (c.key === 'sede') {
-            const displayVal = v === EMPTY ? '—' : v;
-            const btn = el('button', 'pill-btn ' + getPillClass('sede', v), displayVal + ' ▾');
-            btn.type = 'button';
-            btn.title = 'Cambiar sede';
-            btn.addEventListener('click', (e) => { e.stopPropagation(); openCellPopover(btn, p.id, 'sede'); });
-            td.append(btn);
-          } else if (c.key === 'carrera') {
-            const displayVal = v === EMPTY ? '—' : v;
-            const btn = el('button', 'pill-btn ' + getPillClass('carrera', v), displayVal + ' ▾');
-            btn.type = 'button';
-            btn.title = 'Cambiar carrera';
-            btn.addEventListener('click', (e) => { e.stopPropagation(); openCellPopover(btn, p.id, 'carrera'); });
-            td.append(btn);
-          } else if (c.key === 'modEst') {
-            const displayVal = v === EMPTY ? '—' : v;
-            const btn = el('button', 'pill-btn ' + getPillClass('modEstudio', v), displayVal + ' ▾');
-            btn.type = 'button';
-            btn.title = 'Cambiar modalidad de estudio';
-            btn.addEventListener('click', (e) => { e.stopPropagation(); openCellPopover(btn, p.id, 'modEstudio'); });
-            td.append(btn);
-          } else if (c.key === 'modIng') {
-            const displayVal = v === EMPTY ? '—' : v;
-            const btn = el('button', 'pill-btn ' + getPillClass('modIngreso', v), displayVal + ' ▾');
-            btn.type = 'button';
-            btn.title = 'Cambiar modalidad de ingreso';
-            btn.addEventListener('click', (e) => { e.stopPropagation(); openCellPopover(btn, p.id, 'modIngreso'); });
-            td.append(btn);
-          } else if (c.key === 'dni') {
-            const displayVal = v === EMPTY ? '—' : v;
-            const btn = el('button', 'pill-btn ' + getPillClass('dniEstado', v), displayVal + ' ▾');
-            btn.type = 'button';
-            btn.title = 'Cambiar estado DNI';
-            btn.addEventListener('click', (e) => { e.stopPropagation(); openCellPopover(btn, p.id, 'dniEstado'); });
-            td.append(btn);
-          } else if (c.key === 'cert') {
-            const displayVal = v === EMPTY ? '—' : v;
-            const btn = el('button', 'pill-btn ' + getPillClass('certificado', v), displayVal + ' ▾');
-            btn.type = 'button';
-            btn.title = 'Cambiar estado certificado';
-            btn.addEventListener('click', (e) => { e.stopPropagation(); openCellPopover(btn, p.id, 'certificado'); });
-            td.append(btn);
-          } else if (c.key === 'recupero') {
-            const displayVal = v === EMPTY ? '—' : v;
-            const btn = el('button', 'pill-btn ' + getPillClass('recupero', v), displayVal + ' ▾');
-            btn.type = 'button';
-            btn.title = 'Cambiar recupero';
-            btn.addEventListener('click', (e) => { e.stopPropagation(); openCellPopover(btn, p.id, 'recupero'); });
-            td.append(btn);
-          } else if (c.edit) {
-            if (esManual(p, c.edit)) td.classList.add('manual');
-            td.append(editable(p, c.edit, p[c.edit], c.ph));
-          } else if (c.date) {
-            const inp = el('input'); inp.type = 'date'; inp.value = fc(p);
-            inp.addEventListener('change', () => setCompromiso(p.id, inp.value));
-            const hr = el('input'); hr.type = 'time'; hr.value = compromisosHora[p.id] || '';
-            hr.addEventListener('change', () => setHora(p.id, hr.value));
-            td.append(inp, hr);
-          } else if (c.alert) {
-            const vig = vigenciaRegistro(p);
-            if (cob) {
-              td.append(el('span', 'badge b-vence', cobroTxt(cob)));
-              if (cob.dias > 0) td.append(el('small', 'late', `${cob.dias} d`));
-            } else if (vig) {
-              const clsMap = {
-                vencido: 'b-vig-exp',
-                hoy: 'b-vig-hoy',
-                vigente: vig.restantes === 1 ? 'b-vig-warn' : 'b-vig-ok'
-              };
-              td.append(el('span', 'badge ' + clsMap[vig.estado], vig.texto));
-            } else {
-              td.classList.add('sd');
-              td.textContent = EMPTY;
-            }
-          } else if (c.notes) {
-            td.className = 'notes';
-            const cell = el('div', 'cell');
-            const inp = el('input'); inp.type = 'text'; inp.value = v; inp.placeholder = 'Agregar nota…';
-            inp.addEventListener('change', () => saveNote(p, inp.value, inp));
-            const tipi = iconBtn('button', 'tag', 'tipi-trigger', 'Tipificar llamada rápido');
-            tipi.addEventListener('click', (e) => { e.stopPropagation(); openTipiMenu(p, tipi, inp); });
-            cell.append(inp, tipi); td.append(cell);
-          } else if (c.badge) {
-            const badgeCls = c.badge(p);
-            if (!badgeCls) { td.textContent = v; if (v === EMPTY || v === SIN_DATOS) td.classList.add('sd'); }
-            else {
-              const b = el('span', 'badge ' + badgeCls, v);
-              if (c.title) b.title = c.title(p);
-              td.append(b);
-            }
-          } else if (c.key === 'fecha') {
-            const f = String(v);
-            const m = f.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-            td.textContent = m ? `${m[3]}/${m[2].padStart(2, '0')}/${m[1]}` : (v || EMPTY);
-            if (!v || v === EMPTY || v === SIN_DATOS) td.classList.add('sd');
-          } else {
-            td.textContent = v;
-            if (v === EMPTY || v === SIN_DATOS) td.classList.add('sd');
-          }
-          tr.append(td);
-        });
-        const tdAct = el('td', 'act');
-        const btnDel = iconBtn('button', 'trash', 'del-row', 'Eliminar prospecto');
-        btnDel.addEventListener('click', (e) => { e.stopPropagation(); if (confirm('¿Eliminar definitivamente a ' + p.nombres + '?')) { if (!cloud.demo) { API.deleteOne(p.id).then(() => { prospects = prospects.filter((x) => x.id !== p.id); render(true); snack('Prospecto eliminado ✓', 3000, true); }).catch(() => snack('Error al eliminar', 3500)); } else { prospects = prospects.filter((x) => x.id !== p.id); render(true); snack('Prospecto eliminado ✓ (demo)', 3000, true); } } });
-        tdAct.append(btnDel);
-        tr.append(tdAct);
+
+        // 2. Columna Alumno (Nombre + Fecha registro + mini indicadores de docs/recupero)
+        const tdNom = el('td', 'name');
+        const stackNom = el('div', 'cell-stack');
+        const mainNom = el('span', 'main-txt', p.nombres || '');
+        mainNom.title = p.nombres || '';
+        const subNom = el('div', 'sub-txt');
+        const fReg = fechaISO(p.fechaRegistro) ? fmtFecha(fechaISO(p.fechaRegistro)) : (p.fechaRegistro || '');
+        if (fReg) subNom.append(document.createTextNode(fReg));
+        if (esRecuperable(p)) subNom.append(el('span', 'mini-chip rec', 'Recuperable'));
+        if (p.notas) subNom.append(el('span', 'mini-chip', 'Con notas'));
+        stackNom.append(mainNom, subNom);
+        tdNom.append(stackNom);
+        tr.append(tdNom);
+
+        // 3. Columna Contacto (Teléfono + Botón Five9 + Botón WhatsApp)
+        const tdTel = el('td', 'phone');
+        const cellTel = el('div', 'cell');
+        const telTxt = el('span', '', telefonoDe(p) || EMPTY);
+        telTxt.style.fontWeight = '600';
+        if (!telefonoDe(p)) telTxt.style.color = 'var(--faint)';
+        cellTel.append(telTxt);
+        if (p.intentosLlamada > 0) cellTel.append(el('span', 'call-badge', `${p.intentosLlamada}×`));
+        const num = waNumber(p);
+        const call = iconBtn('button', 'phone', 'call', 'Copiar teléfono y abrir Five9');
+        if (!num) call.disabled = true;
+        call.addEventListener('click', (e) => { e.stopPropagation(); dialInFive9(p); });
+        cellTel.append(call);
+
+        const waBtn = iconBtn('button', 'wa', 'wa wa-trigger', 'Plantillas de WhatsApp');
+        if (!num) waBtn.disabled = true;
+        waBtn.addEventListener('click', (e) => { e.stopPropagation(); openWaMenu(p, waBtn); });
+        cellTel.append(waBtn);
+        tdTel.append(cellTel);
+        tr.append(tdTel);
+
+        // 4. Columna Carrera y Sede (Apiladas limpiamente)
+        const tdCar = el('td');
+        const stackCar = el('div', 'cell-stack');
+        const mainCar = el('span', 'main-txt', p.carrera || EMPTY);
+        mainCar.title = p.carrera || '';
+        if (!p.carrera) mainCar.style.color = 'var(--faint)';
+        const subCar = el('div', 'sub-txt');
+        if (p.sede) subCar.append(el('span', 'mini-chip', p.sede));
+        if (p.modalidadEstudio) subCar.append(document.createTextNode(p.modalidadEstudio));
+        stackCar.append(mainCar, subCar);
+        tdCar.append(stackCar);
+        tr.append(tdCar);
+
+        // 5. Columna Estado Actual (Badge desplegable rápido)
+        const tdEst = el('td');
+        const btnEst = el('button', 'estado-badge estado-' + est, est + ' ');
+        btnEst.type = 'button';
+        btnEst.title = 'Cambiar estado';
+        btnEst.append(el('span', 'chevron', '▾'));
+        btnEst.addEventListener('click', (e) => { e.stopPropagation(); openEstadoMenu(p, btnEst); });
+        tdEst.append(btnEst);
+        tr.append(tdEst);
+
+        // 6. Columna Alerta / Vigencia 3d
+        const tdAlert = el('td');
+        const vig = vigenciaRegistro(p);
+        if (cob) {
+          tdAlert.append(el('span', 'badge b-vence', cobroTxt(cob)));
+          if (cob.dias > 0) tdAlert.append(el('small', 'late', `${cob.dias}d`));
+        } else if (vig) {
+          const clsMap = {
+            vencido: 'b-vig-exp',
+            hoy: 'b-vig-hoy',
+            vigente: vig.restantes === 1 ? 'b-vig-warn' : 'b-vig-ok'
+          };
+          tdAlert.append(el('span', 'badge ' + clsMap[vig.estado], vig.texto));
+        } else {
+          tdAlert.classList.add('sd');
+          tdAlert.textContent = EMPTY;
+        }
+        tr.append(tdAlert);
+
+        // 7. Columna Compromiso + Botón Ficha
+        const tdComp = el('td');
+        const cellComp = el('div', 'cell');
+        cellComp.style.justifyContent = 'space-between';
+        const compSpan = el('span', '', fc(p) ? fmtFecha(fc(p)) : 'Sin compromiso');
+        compSpan.style.fontSize = '12px';
+        compSpan.style.color = fc(p) ? 'var(--ink)' : 'var(--faint)';
+        const btnFicha = el('button', 'btn-ficha', 'Ficha →');
+        btnFicha.type = 'button';
+        btnFicha.addEventListener('click', (e) => { e.stopPropagation(); openDrawer(p.id); });
+        cellComp.append(compSpan, btnFicha);
+        tdComp.append(cellComp);
+        tr.append(tdComp);
+
         frag.append(tr);
       });
       tbody.replaceChildren(frag);
@@ -1765,28 +1857,13 @@
     $('count').textContent = rows.length === total ? `${total} prospectos` : `Mostrando ${rows.length} de ${total}`;
   }
 
-  let needRender = null;
-  function flushRender() { if (needRender !== null) { const r = needRender; needRender = null; render(r); } }
-  const _render = render;
-  render = (refreshOpts) => {
-    const ae = document.activeElement;
-    if (ae && ae.classList && ae.classList.contains('editable')) { needRender = !!(needRender || refreshOpts); return; }
-    needRender = null; _render(refreshOpts);
-  };
-
-  /* ==================== 7. EXPORTAR & DEMO ==================== */
+  /* ==================== 9. EXPORTAR & DEMO ==================== */
   function exportXlsx() {
     const rows = view();
     if (!rows.length) return alert('No hay filas que exportar.');
-    const headers = ['#', ...COLS.map((c) => c.label), 'Hora Aviso', 'Intentos Llamada', 'Dueño'];
+    const headers = ['#', 'Nombre', 'Correo', 'Teléfono', 'F. Registro', 'Sede', 'Carrera', 'Mod. Estudio', 'Mod. Ingreso', 'Estado Actual', 'Recupero', 'DNI (Estado)', 'Certificado', 'Fecha Compromiso', 'Hora Aviso', 'Intentos Llamada', 'Dueño', 'Notas'];
     const data = rows.map((p, idx) => [
-      idx + 1,
-      ...COLS.map((c) => {
-        if (c.date) return fmtFecha(fc(p));
-        if (c.alert) { const cob = cobro(p); return cob ? cobroTxt(cob) : ''; }
-        const v = c.val(p); return v === EMPTY ? '' : v;
-      }),
-      compromisosHora[p.id] || '', p.intentosLlamada || 0, p.owner || ''
+      idx + 1, p.nombres || '', p.correo || '', telefonoDe(p), p.fechaRegistro || '', p.sede || '', p.carrera || '', p.modalidadEstudio || '', p.modalidadIngreso || '', nivel(p), p.recuperable ? 'Sí' : 'No', p.dniEstado || '', p.certificadoEstado || '', fmtFecha(fc(p)), compromisosHora[p.id] || '', p.intentosLlamada || 0, p.owner || '', p.notas || ''
     ]);
     const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
     const wb = XLSX.utils.book_new();
@@ -1810,8 +1887,8 @@
   function loadDemo() {
     const hoy = hoyISO();
     prospects = [
-      { id: 'caceres huaman elias abel', nombres: 'CACERES HUAMAN ELIAS ABEL', correo: 'elias.caceres@gmail.com', telefono: '987654321', fechaRegistro: '18/11/2026', sede: 'Lima Sur', carrera: 'Ingeniería de Sistemas', modalidadEstudio: 'Presencial', modalidadIngreso: 'Evaluación Preferente', pagoInscripcion: true, postulante: true, ingresante: true, matricula: false, dniEstado: 'Aprobado', certificadoEstado: 'Pendiente', notas: 'Pendiente pago de matrícula el viernes', compromiso: hoy, recuperable: false },
-      { id: 'quispe mamani rosa elena', nombres: 'QUISPE MAMANI ROSA ELENA', correo: 'rosa.quispe@hotmail.com', telefono: '912345678', fechaRegistro: '17/11/2026', sede: 'Lima Norte', carrera: 'Administración', modalidadEstudio: 'Semipresencial', modalidadIngreso: 'Traslado Externo', pagoInscripcion: true, postulante: true, ingresante: true, matricula: true, dniEstado: 'Aprobado', certificadoEstado: 'Aprobado', notas: 'Proceso completo', recuperable: false }
+      { id: 'caceres huaman elias abel', nombres: 'CACERES HUAMAN ELIAS ABEL', correo: 'elias.caceres@gmail.com', telefono: '987654321', fechaRegistro: '01/12/2026', sede: 'LIMA SUR', carrera: 'INGENIERÍA DE SISTEMAS', modalidadEstudio: 'PRESENCIAL', modalidadIngreso: 'EXAMEN PREFERENTE', estado: 'Inscrito', pagoInscripcion: true, postulante: false, ingresante: false, matricula: false, dniEstado: 'Aprobado por Admisión', certificadoEstado: 'Pendiente', notas: 'Pendiente pago de inscripción antes del jueves', compromiso: hoy, recuperable: false },
+      { id: 'quispe mamani rosa elena', nombres: 'QUISPE MAMANI ROSA ELENA', correo: 'rosa.quispe@hotmail.com', telefono: '912345678', fechaRegistro: '28/11/2026', sede: 'LIMA NORTE', carrera: 'ADMINISTRACIÓN DE EMPRESAS', modalidadEstudio: 'SEMIPRESENCIAL', modalidadIngreso: 'TRASLADO EXTERNO', estado: 'Matriculado', pagoInscripcion: true, postulante: true, ingresante: true, matricula: true, dniEstado: 'Aprobado por Admisión', certificadoEstado: 'Aprobado por Admisión', notas: 'Proceso completo', recuperable: false }
     ];
     cloud.demo = true; setState('demo');
     showBar('info', 'Estás viendo datos de ejemplo (no se guardan en Google Sheets)', '', [['Volver a la nube', () => { cloud.demo = false; loadAll(); }, true]]);
@@ -1819,7 +1896,7 @@
     procesarVencimientos3Dias();
   }
 
-  /* ==================== 8. DIÁLOGO DE CONFIGURACIÓN & EVENTOS ==================== */
+  /* ==================== 10. DIÁLOGOS & EVENTOS ==================== */
   const cfgMsg = (kind, text) => { const m = $('cfgMsg'); m.className = 'msg ' + kind; m.textContent = text; };
   function openCloudDialog() {
     const c = cloud.cfg || {};
@@ -1851,8 +1928,7 @@
 
   function openNuevoDialog() {
     if (!API.isConfigured(cloud.cfg)) return openCloudDialog();
-    const hoy = hoyISO();
-    $('nvoFecha').value = hoy;
+    $('nvoFecha').value = hoyISO();
     $('nvoNombres').value = '';
     $('nvoCorreo').value = '';
     $('nvoTelefono').value = '';
@@ -1909,10 +1985,10 @@
     const recupero = $('nvoRecupero').value === 'Sí';
     const nuevo = {
       id,
-      nombres,
+      nombres: nombres.toUpperCase(),
       correo: $('nvoCorreo').value.trim().toLowerCase(),
       telefono: normalizePhones($('nvoTelefono').value) || '',
-      fechaRegistro: (() => { const v = $('nvoFecha').value; if (!v) return hoyISO(); const [y, m, d] = String(v).split('-'); return `${d}/${m}/${y}`; })(),
+      fechaRegistro: (() => { const v = $('nvoFecha').value; if (!v) return fmtFecha(hoyISO()); const [y, m, d] = String(v).split('-'); return `${d}/${m}/${y}`; })(),
       sede: ($('nvoSede').value || '').toUpperCase() || '',
       carrera: $('nvoCarrera').value || '',
       modalidadEstudio: $('nvoModEst').value || '',
@@ -1933,7 +2009,7 @@
     };
     try {
       showBar('busy', 'Guardando nuevo prospecto…', nombres);
-      const out = await API.importRecords([nuevo]);
+      await API.importRecords([nuevo]);
       hideBar();
       $('nuevoDlg').close();
       snack(`Prospecto "${nombres}" creado ✓`, 3000, true);
@@ -1956,6 +2032,7 @@
     onlyAlerts = false; mostrarRecuperables = false; globalQuery = '';
     $('globalSearch').value = ''; $('filtroMes').value = '';
     $('btnRecView').classList.remove('open');
+    $('btnRecView').textContent = 'Ver Recuperables';
     document.querySelectorAll('#filters input, #filters select').forEach((n) => (n.value = ''));
     render(false);
   });
@@ -1978,30 +2055,6 @@
 
   document.querySelectorAll('[data-ico]').forEach((n) => n.replaceChildren(icon(n.dataset.ico, 15)));
   buildHead();
-
-  /* ===== Scroll listeners: Shift+Wheel = horizontal, Arrow keys = scroll table ===== */
-  const tableWrap = $('.table-wrap');
-  if (tableWrap) {
-    tableWrap.addEventListener('wheel', (e) => {
-      if (e.shiftKey) {
-        e.preventDefault();
-        tableWrap.scrollLeft += e.deltaY;
-      }
-    }, { passive: false });
-
-    document.addEventListener('keydown', (e) => {
-      const active = document.activeElement;
-      const isTyping = active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
-      if (isTyping) return;
-      const step = 40;
-      switch (e.key) {
-        case 'ArrowLeft': tableWrap.scrollLeft -= step; e.preventDefault(); break;
-        case 'ArrowRight': tableWrap.scrollLeft += step; e.preventDefault(); break;
-        case 'ArrowUp': tableWrap.scrollTop -= step; e.preventDefault(); break;
-        case 'ArrowDown': tableWrap.scrollTop += step; e.preventDefault(); break;
-      }
-    });
-  }
 
   (async function boot() {
     loadOfflineQueue();

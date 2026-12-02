@@ -15,14 +15,14 @@
         <span class="brand-mark" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </span>
-        <div class="brand-text"><h1>CRM Admisión</h1><p>Versión Web Única · v4.1 · Conectado a Google Sheets</p></div>
+        <div class="brand-text"><h1>CRM Admisión</h1><p>Versión Web Única · v4.2 · Vista Compacta + Ficha Lateral</p></div>
       </div>
       <div class="top-actions">
         <span class="sync-meta" id="sync"></span>
         <button class="pill warn" id="queuePill" type="button" hidden title="Cambios guardados localmente pendientes de subir"><i></i><span id="queuePillText">0 pendientes</span></button>
         <button class="pill" id="cloudPill" type="button" title="Configurar URL, Token y Asesor"><i></i><span id="cloudPillText">Nube…</span></button>
         <button class="btn" id="btnRefresh" type="button" title="Actualizar datos desde Google Sheets"><span data-ico="sync"></span>Actualizar</button>
-<button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()" title="Cambiar entre modo claro y oscuro">Modo Oscuro</button>
+        <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()" title="Cambiar entre modo claro y oscuro">Modo Oscuro</button>
         <button class="btn primary" id="btnImportFile" type="button" title="Sube el reporte Excel o CSV descargado de Autónoma Admin"><span data-ico="upload"></span>Importar Excel / CSV</button>
         <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden>
       </div>
@@ -33,8 +33,9 @@
         <h2>Dashboard de comisiones</h2>
         <label class="dash-field"><span>Mes</span><input type="month" id="dashMes" title="Mes de registro de los alumnos. Vacío = todo"></label>
         <label class="dash-field"><span>Meta de matriculados</span><input type="number" id="dashMeta" min="0" max="999" step="1" inputmode="numeric" placeholder="Ej. 23"></label>
+        <button class="btn ghost small" id="btnToggleDash" type="button" title="Mostrar u ocultar tarjetas de comisiones">Ocultar resumen</button>
       </div>
-      <div class="dash-grid">
+      <div class="dash-grid" id="dashGrid">
         <div class="dcard"><small>Matriculados del mes</small><b id="dMatV">0</b><span id="dMatS"></span><div class="bar"><i id="dMatBar"></i></div></div>
         <div class="dcard"><small>Ingresantes del mes</small><b id="dIngV">0</b><span id="dIngS"></span></div>
         <div class="dcard"><small>Postulantes del mes</small><b id="dPosV">0</b><span id="dPosS"></span></div>
@@ -50,30 +51,29 @@
       <div class="acts" id="cloudActs"></div>
     </div>
 
-    <!-- NUEVO: Centro de Alertas de Vigencia (3 días) y Cobranza -->
     <section class="alert-center" id="alertCenter" aria-label="Alertas de vigencia y pagos" hidden></section>
 
     <main class="panel">
       <div class="panel-tools">
         <div class="global-search">
           <span data-ico="search"></span>
-          <input type="search" id="globalSearch" placeholder="Buscar alumno, celular o correo…" aria-label="Búsqueda global">
+          <input type="search" id="globalSearch" placeholder="Buscar alumno, celular, carrera o correo…" aria-label="Búsqueda global">
           <kbd>Ctrl+K</kbd>
         </div>
-        <button class="btn" id="btnXlsx" type="button" title="Descarga lo que ves en el grid"><span data-ico="download"></span>Exportar Excel</button>
-        <button class="btn" id="btnCsv" type="button"><span data-ico="file"></span>CSV</button>
         <button class="btn primary" id="btnNuevo" type="button" title="Registrar un nuevo prospecto"><span data-ico="users"></span>+ Nuevo Prospecto</button>
         <label class="dash-field"><span>Mes</span><select id="filtroMes" title="Filtra por mes de F. Registro"><option value="">Todos</option></select></label>
-        <button class="btn ghost" id="btnClearFilters" type="button"><span data-ico="filter"></span>Limpiar filtros</button>
         <button class="btn ghost small" id="btnRecView" type="button" title="Alternar vista de alumnos recuperables"><span data-ico="bell"></span>Ver Recuperables</button>
-        <span class="hint"><span data-ico="pencil"></span>Clic en cualquier celda para editar</span>
+        <button class="btn ghost small" id="btnClearFilters" type="button"><span data-ico="filter"></span>Limpiar filtros</button>
+        <span class="hint"><span data-ico="pencil"></span>Clic en un alumno para abrir su ficha completa</span>
         <span class="spacer"></span>
+        <button class="btn small" id="btnXlsx" type="button" title="Descarga lo que ves en el grid"><span data-ico="download"></span>Excel</button>
+        <button class="btn small" id="btnCsv" type="button"><span data-ico="file"></span>CSV</button>
         <button class="btn ghost small" id="btnDemo" type="button"><span data-ico="database"></span>Ejemplo</button>
-        <button class="btn ghost small" id="btnClear" type="button"><span data-ico="trash"></span>Vaciar mis datos</button>
+        <button class="btn ghost small" id="btnClear" type="button"><span data-ico="trash"></span>Vaciar</button>
       </div>
       <div class="grid-wrap" id="gridWrap">
         <div class="table-wrap">
-          <table id="grid">
+          <table id="grid" class="compact-table">
             <thead>
               <tr class="heads" id="heads"></tr>
               <tr class="filters" id="filters"></tr>
@@ -86,6 +86,127 @@
     </main>
   </div>
 
+  <!-- PANEL LATERAL DESLIZABLE (DRAWER DE FICHA DEL ALUMNO) -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="prospectDrawer" aria-label="Ficha completa del prospecto" hidden>
+    <div class="drawer-head">
+      <div class="drawer-head-info">
+        <div class="drawer-badges" id="drwBadges"></div>
+        <input type="text" id="drwNombre" class="drawer-title-input" placeholder="Nombres y Apellidos" aria-label="Nombres y Apellidos">
+        <span class="drawer-sub" id="drwSub"></span>
+      </div>
+      <button type="button" class="ibtn drawer-close" id="drwClose" title="Cerrar ficha (Esc)">✕</button>
+    </div>
+
+    <div class="drawer-quick-bar" id="drwQuickBar"></div>
+
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <h3>Contacto y Registro</h3>
+        <div class="drawer-grid-2">
+          <label>Teléfono / Celular
+            <input type="text" id="drwTelefono" placeholder="987654321">
+          </label>
+          <label>Fecha de Registro
+            <input type="date" id="drwFecha">
+          </label>
+          <label class="span-2">Correo electrónico
+            <input type="email" id="drwCorreo" placeholder="correo@ejemplo.com">
+          </label>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Información Académica y Estado</h3>
+        <div class="drawer-grid-2">
+          <label>Estado Actual
+            <select id="drwEstado">
+              <option value="Registrado">Registrado</option>
+              <option value="Inscrito">Inscrito</option>
+              <option value="Postulante">Postulante</option>
+              <option value="Ingresante">Ingresante</option>
+              <option value="Matriculado">Matriculado</option>
+            </select>
+          </label>
+          <label>Recuperable
+            <select id="drwRecupero">
+              <option value="No">No</option>
+              <option value="Sí">Sí</option>
+            </select>
+          </label>
+          <label>Sede
+            <select id="drwSede">
+              <option value="">Sin datos</option>
+              <option>LIMA SUR</option>
+              <option>LIMA NORTE</option>
+              <option>DISTANCIA</option>
+              <option>ATE</option>
+              <option>SJL</option>
+            </select>
+          </label>
+          <label>Modalidad de Estudio
+            <select id="drwModEst">
+              <option value="">Sin datos</option>
+              <option>PRESENCIAL</option>
+              <option>SEMIPRESENCIAL</option>
+              <option>A DISTANCIA</option>
+            </select>
+          </label>
+          <label class="span-2">Carrera
+            <select id="drwCarrera"></select>
+          </label>
+          <label class="span-2">Modalidad de Ingreso
+            <select id="drwModIng"></select>
+          </label>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Documentación y Compromiso de Pago</h3>
+        <div class="drawer-grid-2">
+          <label>DNI (Estado)
+            <select id="drwDni">
+              <option value="">Sin datos</option>
+              <option>Aprobado por Admisión</option>
+              <option>No Aprobado</option>
+              <option>Pendiente</option>
+            </select>
+          </label>
+          <label>Certificado (Estado)
+            <select id="drwCert">
+              <option value="">Sin datos</option>
+              <option>Aprobado por Admisión</option>
+              <option>No Aprobado</option>
+              <option>Pendiente</option>
+            </select>
+          </label>
+          <label>Fecha Compromiso Pago
+            <input type="date" id="drwCompromiso">
+          </label>
+          <label>Hora de aviso
+            <input type="time" id="drwHora">
+          </label>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h3>Notas y Bitácora</h3>
+        <div class="drawer-note-box">
+          <textarea id="drwNuevaNota" rows="2" placeholder="Escribe una nota de seguimiento y presiona Enter o Guardar nota…"></textarea>
+          <button type="button" class="btn primary small" id="drwAddNotaBtn">Guardar nota</button>
+        </div>
+        <div class="drawer-timeline" id="drwTimeline"></div>
+      </div>
+    </div>
+
+    <div class="drawer-foot">
+      <button type="button" class="btn ghost small del-row" id="drwDeleteBtn">Eliminar prospecto</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="drwDoneBtn">Listo</button>
+    </div>
+  </aside>
+
+  <!-- MODALES EXISTENTES (SIN CAMBIOS DE ID) -->
   <dialog class="cloud" id="cloudDlg" aria-labelledby="cloudDlgTitle">
     <form method="dialog" id="cloudForm" autocomplete="off">
       <h2 id="cloudDlgTitle">Conexión con Google Sheets</h2>
@@ -103,6 +224,7 @@
       </div>
     </form>
   </dialog>
+
   <dialog class="cloud" id="nuevoDlg" aria-labelledby="nuevoDlgTitle">
     <form method="dialog" id="nuevoForm" autocomplete="off">
       <h2 id="nuevoDlgTitle">Nuevo Prospecto</h2>
@@ -179,6 +301,7 @@
       </div>
     </form>
   </dialog>
+
   <dialog class="cloud" id="importDlg" aria-labelledby="importDlgTitle">
     <div id="importForm">
       <h2 id="importDlgTitle">Configurar Importación de Excel / CSV</h2>
@@ -200,6 +323,7 @@
       </div>
     </div>
   </dialog>
+
   <div class="snack" id="snack" role="status" hidden></div>
 
 <script src="script.js"></script>
