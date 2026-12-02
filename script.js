@@ -231,8 +231,7 @@
   let compromisosHora = {};
   let dashCfg = { meta: 0 };
   let compromisos = {};
-  let onlyAlerts = false;
-  let mostrarRecuperables = false;
+  let activeKpi = ''; // '', 'Registrados', 'Postulante', 'Inscrito', 'Ingresante', 'Recuperables', 'Matriculado', 'Cobros'
   let globalQuery = '';
   let sort = { key: 'fecha', dir: -1 };
   let activeDrawerId = null;
@@ -1230,12 +1229,27 @@
     const ym = $('filtroMes').value;
     const q = norm(globalQuery);
     const rows = prospects.filter((p) => {
-      if (mostrarRecuperables) {
+      // Filtro por KPI activo
+      if (activeKpi === 'Recuperables') {
         if (!esRecuperable(p)) return false;
+      } else if (activeKpi === 'Cobros') {
+        if (!cobro(p)) return false;
+      } else if (activeKpi === 'Postulante') {
+        if (esRecuperable(p) || !(p.postulante || nivel(p) === 'Postulante')) return false;
+      } else if (activeKpi === 'Inscrito') {
+        if (esRecuperable(p) || !(p.pagoInscripcion || nivel(p) === 'Inscrito')) return false;
+      } else if (activeKpi === 'Ingresante') {
+        if (esRecuperable(p) || !(p.ingresante || nivel(p) === 'Ingresante')) return false;
+      } else if (activeKpi === 'Matriculado') {
+        if (esRecuperable(p) || !(p.matricula || nivel(p) === 'Matriculado')) return false;
+      } else if (activeKpi === 'Registrados') {
+        // Muestra todos los registrados activos (no recuperables)
+        if (esRecuperable(p)) return false;
       } else {
+        // Vista por defecto: oculta recuperables
         if (esRecuperable(p)) return false;
       }
-      if (onlyAlerts && !cobro(p)) return false;
+
       if (ym && !delMes(p, ym)) return false;
       if (q && !norm(`${p.nombres} ${telefonoDe(p)} ${p.correo} ${p.carrera} ${p.sede} ${p.notas || ''}`).includes(q)) return false;
       return active.every((c) => {
@@ -1243,6 +1257,7 @@
         return c.kind === 'select' ? v === f : norm(v).includes(norm(f));
       });
     });
+
     const col = COLS.find((c) => c.key === sort.key);
     if (col) {
       const sv = col.sortVal || col.val;
@@ -1256,43 +1271,47 @@
     return pin.concat(rest);
   }
 
+  function toggleKpiFilter(key) {
+    activeKpi = activeKpi === key ? '' : key;
+    if ($('btnRecView')) {
+      const isRec = activeKpi === 'Recuperables';
+      $('btnRecView').classList.toggle('open', isRec);
+      $('btnRecView').textContent = isRec ? 'Ocultar Recuperables' : 'Ver Recuperables';
+    }
+    render(true);
+  }
+
   function renderKpis() {
     const n = (fn) => prospects.filter(fn).length;
     const kpis = [
-      ['Registrados', prospects.length, 'users', 'tone-neutral'],
-      ['Postulantes', n((p) => p.postulante || nivel(p) === 'Postulante'), 'clipboard', 'tone-warn'],
-      ['Inscritos', n((p) => p.pagoInscripcion || nivel(p) === 'Inscrito'), 'card', 'tone-brand'],
-      ['Ingresantes', n((p) => p.ingresante || nivel(p) === 'Ingresante'), 'award', 'tone-info'],
-      ['Recuperables', n((p) => esRecuperable(p)), 'bell', 'tone-rec'],
-      ['Matriculados', n((p) => p.matricula || nivel(p) === 'Matriculado'), 'checkCircle', 'tone-ok']
+      { key: 'Registrados', label: 'Registrados', val: prospects.length, ico: 'users', tone: 'tone-neutral' },
+      { key: 'Postulante',  label: 'Postulantes', val: n((p) => p.postulante || nivel(p) === 'Postulante'), ico: 'clipboard', tone: 'tone-warn' },
+      { key: 'Inscrito',    label: 'Inscritos',   val: n((p) => p.pagoInscripcion || nivel(p) === 'Inscrito'), ico: 'card', tone: 'tone-brand' },
+      { key: 'Ingresante',  label: 'Ingresantes', val: n((p) => p.ingresante || nivel(p) === 'Ingresante'), ico: 'award', tone: 'tone-info' },
+      { key: 'Recuperables',label: 'Recuperables',val: n((p) => esRecuperable(p)), ico: 'bell', tone: 'tone-rec' },
+      { key: 'Matriculado', label: 'Matriculados',val: n((p) => p.matricula || nivel(p) === 'Matriculado'), ico: 'checkCircle', tone: 'tone-ok' }
     ];
-    const card = (tag, cls, ico, value, label) => {
-      const box = el(tag, 'kpi ' + cls);
+
+    const card = (key, cls, ico, value, label) => {
+      const isOn = activeKpi === key;
+      const box = el('button', 'kpi ' + cls + (isOn ? ' is-active' : ''));
+      box.type = 'button';
+      box.title = isOn ? 'Clic para quitar este filtro' : `Clic para filtrar ${label}`;
       const ic = el('span', 'kpi-ico'); ic.append(icon(ico, 20));
       const body = el('span', 'kpi-body'); body.append(el('b', '', String(value)), el('small', '', label));
       box.append(ic, body);
+      box.addEventListener('click', () => toggleKpiFilter(key));
       return box;
     };
-    const boxes = kpis.map(([label, v, ico, tone]) => {
-      const box = card(label === 'Recuperables' ? 'button' : 'div', tone, ico, v, label);
-      if (label === 'Recuperables') {
-        box.type = 'button';
-        box.addEventListener('click', () => {
-          mostrarRecuperables = !mostrarRecuperables;
-          $('btnRecView').classList.toggle('open', mostrarRecuperables);
-          $('btnRecView').textContent = mostrarRecuperables ? 'Ocultar Recuperables' : 'Ver Recuperables';
-          render(true);
-        });
-      }
-      return box;
-    });
+
+    const boxes = kpis.map((k) => card(k.key, k.tone, k.ico, k.val, k.label));
     const nCobros = prospects.filter((p) => cobro(p)).length;
-    const alerta = card('button', 'kpi-alert' + (onlyAlerts ? ' on' : ''), 'bell', nCobros, 'Cobros hoy y vencidos');
-    alerta.type = 'button';
-    alerta.addEventListener('click', () => { onlyAlerts = !onlyAlerts; render(true); });
+    const alerta = card('Cobros', 'kpi-alert' + (activeKpi === 'Cobros' ? ' on' : ''), 'bell', nCobros, 'Cobros hoy y vencidos');
+
     $('kpis').replaceChildren(...boxes, alerta);
     renderDash();
   }
+ 
 
   function buildHead() {
     const heads = $('heads'), fl = $('filters');

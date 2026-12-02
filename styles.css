@@ -1119,3 +1119,32 @@ body.dark-mode .btn-ficha {
   border-color: #334155 !important;
   color: #f1f5f9 !important;
 }
+
+/* ===== KPI ACTIVO AL HACER CLIC ===== */
+button.kpi {
+  cursor: pointer;
+}
+button.kpi.is-active {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 2px var(--brand), 0 8px 20px rgba(242, 101, 34, 0.18) !important;
+  background: var(--brand-soft) !important;
+}
+button.kpi.tone-rec.is-active {
+  box-shadow: 0 0 0 2px var(--rec), 0 8px 20px rgba(124, 58, 237, 0.18) !important;
+  background: var(--rec-bg) !important;
+}
+button.kpi.tone-ok.is-active {
+  box-shadow: 0 0 0 2px var(--ok), 0 8px 20px rgba(4, 120, 87, 0.18) !important;
+  background: var(--ok-bg) !important;
+}
+button.kpi.tone-info.is-active {
+  box-shadow: 0 0 0 2px var(--info), 0 8px 20px rgba(29, 78, 216, 0.18) !important;
+  background: var(--info-bg) !important;
+}
+button.kpi.tone-warn.is-active {
+  box-shadow: 0 0 0 2px var(--warn), 0 8px 20px rgba(146, 64, 14, 0.18) !important;
+  background: var(--warn-bg) !important;
+}
+body.dark-mode button.kpi.is-active {
+  background: #263349 !important;
+}
