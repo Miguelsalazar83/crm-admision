@@ -1355,6 +1355,12 @@
     if (pr.bottom > window.innerHeight - 8) node.style.top = Math.max(8, r.top - pr.height - 6) + 'px';
   }
 
+  function openWaWeb(phone, text) {
+    const url = `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`;
+    const win = window.open(url, 'crm_whatsapp_web');
+    if (win) win.focus();
+  }
+
   function openWaMenu(p, anchor) {
     const wasSame = popAnchor === anchor; closePop(); if (wasSame) return;
     const num = waNumber(p);
@@ -1362,13 +1368,18 @@
     const head = el('div', 'wa-pop-head'); head.append('Plantillas para ', el('b', '', primerNombre(p) || p.nombres)); popEl.append(head);
     if (!num) popEl.append(el('div', 'wa-pop-note', 'Agrega un celular peruano (9 dígitos) para enviar WhatsApp.'));
     for (const tpl of WA_PLANTILLAS) {
-      const a = el('a', 'wa-item');
-      if (num) { a.href = `whatsapp://send?phone=${num}&text=${encodeURIComponent(tpl.texto(p))}`; }
-      else a.setAttribute('aria-disabled', 'true');
+      const btn = el('button', 'wa-item');
+      btn.type = 'button';
+      if (!num) btn.disabled = true;
       const box = el('div'); box.append(el('b', '', tpl.titulo), el('span', '', tpl.detalle));
-      a.append(icon('wa', 16), box);
-      a.addEventListener('click', () => setTimeout(closePop, 0));
-      popEl.append(a);
+      btn.append(icon('wa', 16), box);
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closePop();
+        if (num) openWaWeb(num, tpl.texto(p));
+      });
+      popEl.append(btn);
     }
     placePop(popEl, anchor); pop = popEl; popAnchor = anchor; anchor.classList.add('open');
   }
