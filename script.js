@@ -1219,13 +1219,13 @@
     await cloudPatch(id, { compromisoHora: value || '' });
   }
 
-  const KPI_MATCHERS = {
-    Registrados: () => true, // Los 104 registrados totales
-    Postulante:  (p) => !esRecuperable(p) && (p.postulante || nivel(p) === 'Postulante'),
-    Inscrito:    (p) => !esRecuperable(p) && (p.pagoInscripcion || nivel(p) === 'Inscrito'),
-    Ingresante:  (p) => !esRecuperable(p) && (p.ingresante || nivel(p) === 'Ingresante'),
+ const KPI_MATCHERS = {
+    Registrados: () => true, // Todos los registros totales (104)
+    Postulante:  (p) => !esRecuperable(p) && nivel(p) === 'Postulante',
+    Inscrito:    (p) => !esRecuperable(p) && nivel(p) === 'Inscrito',
+    Ingresante:  (p) => !esRecuperable(p) && nivel(p) === 'Ingresante',
     Recuperables:(p) => esRecuperable(p),
-    Matriculado: (p) => !esRecuperable(p) && (p.matricula || nivel(p) === 'Matriculado'),
+    Matriculado: (p) => !esRecuperable(p) && nivel(p) === 'Matriculado',
     Cobros:      (p) => !!cobro(p)
   };
 
