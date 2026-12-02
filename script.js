@@ -1355,19 +1355,14 @@
     if (pr.bottom > window.innerHeight - 8) node.style.top = Math.max(8, r.top - pr.height - 6) + 'px';
   }
 
-let waOpenedOnce = false;
+let waWin = null;
   function openWaWeb(phone, text) {
-    const cleanPhone = String(phone || '').replace(/^51(?=\d{9}$)/, '');
-    const payload = `${cleanPhone}\n\n${text}`;
-    try { navigator.clipboard?.writeText(payload); } catch (_) {}
-
-    if (!waOpenedOnce) {
-      waOpenedOnce = true;
-      window.open('https://web.whatsapp.com/', 'crm_wa_single');
-      snack(`📱 WhatsApp Web abierto · Número (${cleanPhone}) y plantilla copiados al portapapeles`, 6000, true);
-    } else {
-      snack(`📋 Copiado: ${cleanPhone} + plantilla · Pégalo en tu pestaña de WhatsApp Web`, 5500, true);
-    }
+    const url = `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`;
+    try {
+      if (waWin && !waWin.closed) waWin.close();
+    } catch (_) {}
+    waWin = window.open(url, 'crm_whatsapp_web');
+    if (waWin) waWin.focus();
   }
 
   function openWaMenu(p, anchor) {
