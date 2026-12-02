@@ -421,15 +421,10 @@
     actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
 
     if (todosVencidosSinInscripcion.length > 0) {
-      const btnGoRec = el('button', 'btn small primary', mostrarRecuperables ? 'Viendo Recuperables' : `Ir a Recuperables (${todosVencidosSinInscripcion.length})`);
+      const btnGoRec = el('button', 'btn small primary', activeKpi === 'Recuperables' ? 'Viendo Recuperables' : `Ir a Recuperables (${todosVencidosSinInscripcion.length})`);
       btnGoRec.type = 'button';
       btnGoRec.addEventListener('click', () => {
-        if (!mostrarRecuperables) {
-          mostrarRecuperables = true;
-          $('btnRecView').classList.add('open');
-          $('btnRecView').textContent = 'Ocultar Recuperables';
-          render(true);
-        }
+        if (activeKpi !== 'Recuperables') toggleKpiFilter('Recuperables');
       });
       actions.append(btnGoRec);
     }
@@ -2063,7 +2058,7 @@ let waWin = null;
   $('filtroMes').addEventListener('change', () => render(false));
   $('btnClearFilters').addEventListener('click', () => {
     Object.keys(filters).forEach((k) => delete filters[k]);
-    onlyAlerts = false; mostrarRecuperables = false; globalQuery = '';
+    activeKpi = ''; globalQuery = '';
     $('globalSearch').value = ''; $('filtroMes').value = '';
     $('btnRecView').classList.remove('open');
     $('btnRecView').textContent = 'Ver Recuperables';
@@ -2071,10 +2066,7 @@ let waWin = null;
     render(false);
   });
   $('btnRecView').addEventListener('click', () => {
-    mostrarRecuperables = !mostrarRecuperables;
-    $('btnRecView').classList.toggle('open', mostrarRecuperables);
-    $('btnRecView').textContent = mostrarRecuperables ? 'Ocultar Recuperables' : 'Ver Recuperables';
-    render(false);
+    toggleKpiFilter('Recuperables');
   });
   $('btnClear').addEventListener('click', async () => {
     if (cloud.demo) { cloud.demo = false; return loadAll(); }
