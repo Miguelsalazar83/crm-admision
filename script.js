@@ -362,7 +362,7 @@
 
   function vigenciaRegistro(p) {
     const est = nivel(p);
-    if (!['Registrado', 'Postulante'].includes(est) || p.pagoInscripcion || p.ingresante || p.matricula) {
+    if (!['Registrado', 'Inscrito'].includes(est) || p.postulante || p.ingresante || p.matricula) {
       return null;
     }
     const iso = fechaISO(p.fechaRegistro);
