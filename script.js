@@ -117,6 +117,7 @@
   const DIAL_FORMAT = (num) => num.replace(/\D/g, '').replace(/^51(?=\d{9}$)/, '');
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const cleanDni = (v) => String(v || '').replace(/\D/g, '').slice(0, 12);
+  const EXAMEN_URL = 'https://virtual.autonoma.edu.pe/Admision/PostulanteInscripcion/Login.aspx';
 
   const PHONE_PATH = 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z';
   const ICONS = {
@@ -205,6 +206,35 @@
 
         // DÍA 4+ (Recuperables - cerrar pago)
         return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que quedó pendiente el pago de tu inscripción con tu DNI${dniTxt ? ` (${dniTxt})` : ''}. Cuéntame, ¿lo vas a realizar esta semana para reactivar tu vacante con la tarifa promocional?`;
+      }
+    },
+    {
+      id: 'examen',
+      titulo: 'Examen Preferente 100% Virtual (Día 1, 2, 3 y 4+)',
+      detalle: 'Para Postulantes que ya pagaron inscripción y falta rendir examen',
+      texto: (p) => {
+        const segEx = seguimientoExamen(p);
+        const dias = segEx ? segEx.diasTranscurridos : 0;
+        const asesor = ((cloud.cfg && cloud.cfg.user) || 'Miguel').split(' ')[0];
+        const dniTxt = cleanDni(p.numeroDni);
+
+        // DÍA 1 (Recién inscrito / postulante)
+        if (dias === 0) {
+          return `${hola(p)}, ¡felicitaciones por tu inscripción en la Autónoma! 🎉 Ya tienes habilitado tu Examen Preferente 100% virtual. Es súper sencillo y no te toma mucho tiempo. Ingresa aquí con tu DNI${dniTxt ? ` (${dniTxt})` : ''}: ${EXAMEN_URL} — Me avisas apenas lo rindas para confirmar tu ingreso.`;
+        }
+
+        // DÍA 2 (Recordatorio amable)
+        if (dias === 1) {
+          return `${hola(p)}, ¿cómo estás? Te escribo para saber si ya pudiste rendir tu Examen Preferente 100% virtual. Recuerda que es súper sencillo, desde tu celular o PC, y no te toma mucho tiempo. Aquí tienes tu acceso directo: ${EXAMEN_URL} — ¿Lo rindes hoy?`;
+        }
+
+        // DÍA 3 (Empuje del día 3)
+        if (dias === 2) {
+          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos el bloque de evaluaciones de esta semana y aún figura pendiente tu Examen Preferente 100% virtual (es súper sencillo y rápido). Ingresa aquí para completarlo hoy: ${EXAMEN_URL}`;
+        }
+
+        // DÍA 4+ (Revivir chat sin vencimiento)
+        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que ya completaste tu inscripción, pero aún quedó pendiente tu Examen Preferente 100% virtual para obtener tu constancia de ingreso. Es súper sencillo y rápido desde aquí: ${EXAMEN_URL} — ¿Lo realizas hoy?`;
       }
     },
     {
@@ -333,7 +363,7 @@
   const FECHA_OK = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '2020-01-01' && v <= '2100-12-31';
   const fc = (p) => compromisos[p.id] || '';
 
-  /* ===== REGLA DE VIGENCIA DE 3 DÍAS (SOLO REGISTRADO E INSCRITO SIN PAGO) ===== */
+  /* ===== REGLA 1: VIGENCIA DE 3 DÍAS PARA PAGO DE INSCRIPCIÓN ===== */
   const DIAS_VIGENCIA = 3;
   const autoMovedRecIds = new Set();
   const notifiedVigKeys = new Set();
@@ -360,6 +390,32 @@
       diasTranscurridos: dias,
       restantes,
       texto: `Día ${dias + 1}/3 · ${restantes === 1 ? 'Vence mañana' : `Quedan ${restantes}d`}`
+    };
+  }
+
+  /* ===== REGLA 2: SEGUIMIENTO 3 DÍAS PARA EXAMEN PREFERENTE (POSTULANTES) ===== */
+  function seguimientoExamen(p) {
+    const est = nivel(p);
+    if (est !== 'Postulante' || p.ingresante || p.matricula) {
+      return null;
+    }
+    const iso = fechaISO(p.fechaRegistro);
+    if (!iso) return null;
+    const dias = Math.round((parseISO(hoyISO()) - parseISO(iso)) / 86400000);
+    if (dias < 0) return null;
+
+    if (dias >= DIAS_VIGENCIA) {
+      return { estado: 'pendiente', diasTranscurridos: dias, texto: `Examen pendiente (${dias}d)` };
+    }
+    if (dias === DIAS_VIGENCIA - 1) {
+      return { estado: 'hoy', diasTranscurridos: dias, restantes: 0, texto: 'Examen · Día 3/3 (Revivir chat)' };
+    }
+    const restantes = (DIAS_VIGENCIA - 1) - dias;
+    return {
+      estado: 'vigente',
+      diasTranscurridos: dias,
+      restantes,
+      texto: `Examen · Día ${dias + 1}/3`
     };
   }
 
@@ -421,7 +477,9 @@
       return v && v.estado === 'vencido';
     });
 
-    if (!todosVencidosSinInscripcion.length && !vencenHoy.length) {
+    const postulantesExamen = prospects.filter((p) => !esRecuperable(p) && !!seguimientoExamen(p));
+
+    if (!todosVencidosSinInscripcion.length && !vencenHoy.length && !postulantesExamen.length) {
       box.hidden = true;
       box.innerHTML = '';
       return;
@@ -435,12 +493,21 @@
     title.append(
       el('span', 'alert-pulse-dot'),
       document.createTextNode(
-        `Alerta de Vigencia (3 días): ${vencenHoy.length} por vencer hoy · ${todosVencidosSinInscripcion.length} vencido(s) en Recuperables`
+        `Seguimiento activo: ${vencenHoy.length} pago(s) vencen hoy · ${todosVencidosSinInscripcion.length} en Recuperables · ${postulantesExamen.length} postulante(s) por rendir examen`
       )
     );
 
     const actions = el('div', 'acts');
     actions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+
+    if (postulantesExamen.length > 0) {
+      const btnGoEx = el('button', 'btn small', activeKpi === 'Postulante' ? 'Viendo Postulantes' : `Ver Postulantes (${postulantesExamen.length})`);
+      btnGoEx.type = 'button';
+      btnGoEx.addEventListener('click', () => {
+        if (activeKpi !== 'Postulante') toggleKpiFilter('Postulante');
+      });
+      actions.append(btnGoEx);
+    }
 
     if (todosVencidosSinInscripcion.length > 0) {
       const btnGoRec = el('button', 'btn small primary', activeKpi === 'Recuperables' ? 'Viendo Recuperables' : `Ir a Recuperables (${todosVencidosSinInscripcion.length})`);
@@ -461,11 +528,11 @@
 
     const list = el('div', 'alert-center-list');
 
-    vencenHoy.slice(0, 6).forEach((p) => {
+    vencenHoy.slice(0, 4).forEach((p) => {
       const chip = el('div', 'alert-chip warn');
       chip.style.cursor = 'pointer';
       chip.append(
-        el('span', 'tag-exp', 'VENCE HOY (Día 3/3)'),
+        el('span', 'tag-exp', 'PAGO VENCE HOY (Día 3/3)'),
         el('b', '', p.nombres),
         document.createTextNode(telefonoDe(p) ? ` · ${telefonoDe(p)}` : '')
       );
@@ -473,7 +540,20 @@
       list.append(chip);
     });
 
-    todosVencidosSinInscripcion.slice(0, 6).forEach((p) => {
+    postulantesExamen.slice(0, 4).forEach((p) => {
+      const sEx = seguimientoExamen(p);
+      const chip = el('div', 'alert-chip warn');
+      chip.style.cursor = 'pointer';
+      chip.append(
+        el('span', 'tag-exp', sEx.texto),
+        el('b', '', p.nombres),
+        document.createTextNode(telefonoDe(p) ? ` · ${telefonoDe(p)}` : '')
+      );
+      chip.addEventListener('click', () => openDrawer(p.id));
+      list.append(chip);
+    });
+
+    todosVencidosSinInscripcion.slice(0, 4).forEach((p) => {
       const v = vigenciaRegistro(p);
       const chip = el('div', 'alert-chip');
       chip.style.cursor = 'pointer';
@@ -531,7 +611,7 @@
     },
     {
       key: 'alerta',
-      label: 'Alerta / Vigencia 3d',
+      label: 'Alerta / Seguimiento 3d',
       kind: 'select',
       alert: true,
       val: (p) => {
@@ -539,6 +619,8 @@
         if (c) return cobroTxt(c);
         const v = vigenciaRegistro(p);
         if (v) return v.texto;
+        const sEx = seguimientoExamen(p);
+        if (sEx) return sEx.texto;
         return EMPTY;
       },
       sortVal: (p) => {
@@ -546,6 +628,8 @@
         if (c) return c.tipo === 'INSCRIPCIÓN' ? 10 : 9;
         const v = vigenciaRegistro(p);
         if (v) return v.estado === 'vencido' ? 8 : v.estado === 'hoy' ? 7 : 5;
+        const sEx = seguimientoExamen(p);
+        if (sEx) return sEx.estado === 'hoy' ? 6 : 4;
         return 0;
       }
     },
@@ -1425,7 +1509,7 @@
     const wasSame = popAnchor === anchor; closePop(); if (wasSame) return;
     const num = waNumber(p);
     const popEl = el('div', 'wa-pop');
-    popEl.style.minWidth = '320px';
+    popEl.style.minWidth = '330px';
     const head = el('div', 'wa-pop-head');
     head.append('Plantillas para ', el('b', '', primerNombre(p) || p.nombres));
     if (p.numeroDni) head.append(el('span', '', ` · DNI ${p.numeroDni}`));
@@ -1576,6 +1660,11 @@
       const clsMap = { vencido: 'b-vig-exp', hoy: 'b-vig-hoy', vigente: vig.restantes === 1 ? 'b-vig-warn' : 'b-vig-ok' };
       badges.append(el('span', 'badge ' + clsMap[vig.estado], vig.texto));
     }
+    const sEx = seguimientoExamen(p);
+    if (sEx) {
+      const clsEx = { pendiente: 'b-vig-warn', hoy: 'b-vig-hoy', vigente: 'b-vig-ok' };
+      badges.append(el('span', 'badge ' + clsEx[sEx.estado], sEx.texto));
+    }
 
     $('drwNombre').value = p.nombres || '';
     const fReg = fechaISO(p.fechaRegistro) ? fmtFecha(fechaISO(p.fechaRegistro)) : (p.fechaRegistro || 'Sin fecha');
@@ -1646,17 +1735,25 @@
   });
 
   if ($('drwDniNum')) {
-    $('drwDniNum').addEventListener('change', async () => {
+    let dniSaveTimer;
+    const guardarDniDrawer = async () => {
+      clearTimeout(dniSaveTimer);
       const p = prospects.find((x) => x.id === activeDrawerId);
       if (!p) return;
       const val = cleanDni($('drwDniNum').value);
-      $('drwDniNum').value = val;
+      if ($('drwDniNum').value !== val) $('drwDniNum').value = val;
+      if ((p.numeroDni || '') === val) return;
       p.numeroDni = val;
       render(false);
-      renderDrawerContent(p.id);
+      $('drwSub').textContent = `Registro: ${fechaISO(p.fechaRegistro) ? fmtFecha(fechaISO(p.fechaRegistro)) : (p.fechaRegistro || 'Sin fecha')}${p.numeroDni ? ` · DNI: ${p.numeroDni}` : ''} · Asesor: ${p.owner || cloud.cfg?.user || 'Sin asignar'}`;
       await cloudPatch(p.id, { numeroDni: val }, { numeroDni: !!val });
       snack('N° DNI guardado ✓', 1500, true);
+    };
+    $('drwDniNum').addEventListener('input', () => {
+      clearTimeout(dniSaveTimer);
+      dniSaveTimer = setTimeout(guardarDniDrawer, 600);
     });
+    $('drwDniNum').addEventListener('change', guardarDniDrawer);
   }
 
   $('drwTelefono').addEventListener('change', async () => {
@@ -1918,6 +2015,7 @@
 
         const tdAlert = el('td');
         const vig = vigenciaRegistro(p);
+        const sEx = seguimientoExamen(p);
         if (cob) {
           tdAlert.append(el('span', 'badge b-vence', cobroTxt(cob)));
           if (cob.dias > 0) tdAlert.append(el('small', 'late', `${cob.dias}d`));
@@ -1928,6 +2026,13 @@
             vigente: vig.restantes === 1 ? 'b-vig-warn' : 'b-vig-ok'
           };
           tdAlert.append(el('span', 'badge ' + clsMap[vig.estado], vig.texto));
+        } else if (sEx) {
+          const clsEx = {
+            pendiente: 'b-vig-warn',
+            hoy: 'b-vig-hoy',
+            vigente: 'b-vig-ok'
+          };
+          tdAlert.append(el('span', 'badge ' + clsEx[sEx.estado], sEx.texto));
         } else {
           tdAlert.classList.add('sd');
           tdAlert.textContent = EMPTY;
