@@ -243,10 +243,37 @@
         return `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\nRevisando tu expediente, aún tienes pendiente subir ${d.length ? d.join(' y ') : 'algunos documentos'}. Es importante completarlo para que tu proceso quede validado y no tengas inconvenientes.\n\nPuedes subirlo desde tu campus virtual. Si necesitas ayuda con el proceso, cuenta conmigo.`;
       }
     },
+    
     {
-      id: 'matricula', titulo: 'Pago de matrícula', detalle: 'Recordatorio de matrícula',
-      texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\nTe recuerdo que el pago de tu matrícula está pendiente. Realizarlo a tiempo asegura tu vacante y tu inicio de clases sin contratiempos.\n\n¿Te comparto los medios de pago? Cuenta conmigo para lo que necesites.`
+      id: 'matricula',
+      titulo: 'Pago de matrícula S/ 100 (Día 1, 2, 3 y 4+)',
+      detalle: 'Para Ingresantes · directo al pago con DNI automático',
+      texto: (p) => {
+        const segMat = seguimientoMatricula(p);
+        const dias = segMat ? segMat.diasTranscurridos : 0;
+        const asesor = ((cloud.cfg && cloud.cfg.user) || 'Miguel').split(' ')[0];
+        const dniTxt = cleanDni(p.numeroDni);
+
+        // DÍA 1 (Recién aprobado - tu mensaje mejorado)
+        if (dias === 0) {
+          return `¡Listo, ${primerNombre(p) || 'hola'}! 🎉 Acabo de activar tu matrícula promocional a solo *S/ 100.00*. Realiza el pago desde tu app bancaria de la misma manera que hiciste con tu inscripción${dniTxt ? ` con tu número de DNI (${dniTxt})` : ''}.\n\nMe envías la captura por aquí apenas lo realices para validar tu cupo.`;
+        }
+
+        // DÍA 2 (Seguimiento amable)
+        if (dias === 1) {
+          return `${hola(p)}, ¿cómo estás? Te escribo para confirmar si ya pudiste realizar el pago de tu matrícula promocional de *S/ 100.00*${dniTxt ? ` con tu DNI (${dniTxt})` : ''} o si tuviste algún inconveniente con el aplicativo bancario. Avísame para validarlo y asegurar tu vacante.`;
+        }
+
+        // DÍA 3 (Cierre promocional hoy)
+        if (dias === 2) {
+          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de matrícula a *S/ 100.00* y tu código${dniTxt ? ` DNI (${dniTxt})` : ''} sigue activo para pagar desde tu app bancaria. ¿Lo realizas hoy para dejar lista tu matrícula?`;
+        }
+
+        // DÍA 4+ (Revivir chat)
+        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que ya aprobaste tu evaluación y solo quedó pendiente el pago de tu matrícula promocional de *S/ 100.00*${dniTxt ? ` con tu DNI (${dniTxt})` : ''}. Cuéntame, ¿lo realizas hoy para asegurar tu vacante e inicio de clases?`;
+      }
     },
+
     {
       id: 'pension', titulo: 'Pago de 1ra pensión', detalle: 'Recordatorio con descuento',
       texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\n¡Felicitaciones por tu matrícula! Te recuerdo que tu 1ra pensión se puede pagar con descuento si la realizas dentro del plazo establecido, así empiezas tus clases con todo al día.\n\n¿Te comparto los medios de pago o te ayudo con alguna duda? Cuenta conmigo para lo que necesites.`
@@ -415,6 +442,32 @@
       diasTranscurridos: dias,
       restantes,
       texto: `Examen · Día ${dias + 1}/3`
+    };
+  }
+
+  /******    */
+
+/* ===== REGLA 3: SEGUIMIENTO 3 DÍAS PARA PAGO DE MATRÍCULA (INGRESANTES) ===== */
+  function seguimientoMatricula(p) {
+    const est = nivel(p);
+    if (est !== 'Ingresante' || p.matricula) {
+      return null;
+    }
+    const iso = fechaISO(p.fechaRegistro);
+    if (!iso) return null;
+    const dias = Math.round((parseISO(hoyISO()) - parseISO(iso)) / 86400000);
+    if (dias < 0) return null;
+
+    if (dias >= DIAS_VIGENCIA) {
+      return { estado: 'pendiente', diasTranscurridos: dias, texto: `Matrícula pendiente (${dias}d)` };
+    }
+    if (dias === DIAS_VIGENCIA - 1) {
+      return { estado: 'hoy', diasTranscurridos: dias, restantes: 0, texto: 'Matrícula · Día 3/3 (Cierre)' };
+    }
+    return {
+      estado: 'vigente',
+      diasTranscurridos: dias,
+      texto: `Matrícula · Día ${dias + 1}/3`
     };
   }
 
