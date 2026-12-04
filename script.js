@@ -211,30 +211,30 @@
     {
       id: 'examen',
       titulo: 'Examen Preferente 100% Virtual (Día 1, 2, 3 y 4+)',
-      detalle: 'Para Postulantes que ya pagaron inscripción y falta rendir examen',
+      detalle: 'Para Postulantes · incluye enlace y aviso de credenciales enviadas',
       texto: (p) => {
         const segEx = seguimientoExamen(p);
         const dias = segEx ? segEx.diasTranscurridos : 0;
         const asesor = ((cloud.cfg && cloud.cfg.user) || 'Miguel').split(' ')[0];
-        const dniTxt = cleanDni(p.numeroDni);
+        const correoTxt = p.correo && p.correo !== SIN_DATOS ? ` (${p.correo})` : '';
 
         // DÍA 1 (Recién inscrito / postulante)
         if (dias === 0) {
-          return `${hola(p)}, ¡felicitaciones por tu inscripción en la Autónoma! 🎉 Ya tienes habilitado tu Examen Preferente 100% virtual. Es súper sencillo y no te toma mucho tiempo. Ingresa aquí con tu DNI${dniTxt ? ` (${dniTxt})` : ''}: ${EXAMEN_URL} — Me avisas apenas lo rindas para confirmar tu ingreso.`;
+          return `${hola(p)}, ¡felicitaciones por tu inscripción en la Autónoma! 🎉 Ya tienes habilitado tu Examen Preferente 100% virtual. Es súper sencillo y no te toma mucho tiempo.\n\nIngresa aquí con las credenciales que te enviamos a tu correo${correoTxt} o WhatsApp:\n${EXAMEN_URL}\n\nMe avisas apenas lo rindas para confirmar tu ingreso.`;
         }
 
         // DÍA 2 (Recordatorio amable)
         if (dias === 1) {
-          return `${hola(p)}, ¿cómo estás? Te escribo para saber si ya pudiste rendir tu Examen Preferente 100% virtual. Recuerda que es súper sencillo, desde tu celular o PC, y no te toma mucho tiempo. Aquí tienes tu acceso directo: ${EXAMEN_URL} — ¿Lo rindes hoy?`;
+          return `${hola(p)}, ¿cómo estás? Te escribo para saber si ya pudiste rendir tu Examen Preferente 100% virtual. Recuerda que es súper sencillo, desde tu celular o PC, y no te toma mucho tiempo.\n\nIngresa aquí con las credenciales que te enviamos a tu correo${correoTxt} o WhatsApp:\n${EXAMEN_URL}\n\n¿Lo rindes hoy?`;
         }
 
         // DÍA 3 (Empuje del día 3)
         if (dias === 2) {
-          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos el bloque de evaluaciones de esta semana y aún figura pendiente tu Examen Preferente 100% virtual (es súper sencillo y rápido). Ingresa aquí para completarlo hoy: ${EXAMEN_URL}`;
+          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos el bloque de evaluaciones de esta semana y aún figura pendiente tu Examen Preferente 100% virtual (es súper sencillo y rápido).\n\nIngresa aquí con las credenciales que te enviamos a tu correo${correoTxt} o WhatsApp para completarlo hoy:\n${EXAMEN_URL}`;
         }
 
         // DÍA 4+ (Revivir chat sin vencimiento)
-        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que ya completaste tu inscripción, pero aún quedó pendiente tu Examen Preferente 100% virtual para obtener tu constancia de ingreso. Es súper sencillo y rápido desde aquí: ${EXAMEN_URL} — ¿Lo realizas hoy?`;
+        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que ya completaste tu inscripción, pero aún quedó pendiente tu Examen Preferente 100% virtual para obtener tu constancia de ingreso. Es súper sencillo y rápido.\n\nIngresa aquí con las credenciales que te enviamos a tu correo${correoTxt} o WhatsApp:\n${EXAMEN_URL}\n\n¿Lo realizas hoy?`;
       }
     },
     {
