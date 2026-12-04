@@ -178,30 +178,30 @@
   const WA_PLANTILLAS = [
     {
       id: 'inscripcion',
-      titulo: 'Seguimiento de inscripción (dinámico por día)',
-      detalle: 'Cambia automáticamente según Día 1, Día 2, Día 3 o Recuperable',
+      titulo: 'Cobro de inscripción (dinámico Día 1, 2, 3 y 4+)',
+      detalle: 'Directo al pago según los días transcurridos',
       texto: (p) => {
-        const carreraTxt = p.carrera ? ` en ${p.carrera}` : '';
         const vig = vigenciaRegistro(p);
         const dias = vig ? vig.diasTranscurridos : 0;
+        const asesor = ((cloud.cfg && cloud.cfg.user) || 'Miguel').split(' ')[0];
 
-        // DÍA 1 (Registrado hoy)
+        // DÍA 1 (Directo al pago)
         if (dias === 0) {
-          return `${hola(p)}, te saluda ${((cloud.cfg && cloud.cfg.user) || 'tu asesor').split(' ')[0]} del área de Admisión de la Universidad Autónoma 😊\n\nVi tu registro${carreraTxt} y quería darte la bienvenida. Ya tenemos todo listo para ayudarte a completar tu inscripción y asegurar tu vacante.\n\n¿Te envío los medios de pago o tienes alguna consulta sobre horarios o modalidades?`;
+          return `${hola(p)}, te saluda ${asesor} de Admisión de la Autónoma 😊 Ya quedó habilitado tu código con tu número de DNI para que puedas realizar el pago de tu inscripción (S/ 50) desde tu app bancaria. Me envías la captura por aquí apenas lo realices para validar tu cupo.`;
         }
 
-        // DÍA 2 (Registrado ayer)
+        // DÍA 2 (Seguimiento de pago)
         if (dias === 1) {
-          return `${hola(p)}, ¿cómo estás? Te escribo nuevamente de Admisión de la Universidad Autónoma 👋\n\nQuería saber si pudiste revisar la info${carreraTxt}. Aún estamos a tiempo de validar tu inscripción y reservar tu cupo para este inicio.\n\nCuéntame, ¿te ayudo con el enlace o los medios de pago para dejarlo listo hoy?`;
+          return `${hola(p)}, ¿cómo estás? Te escribo para confirmar si ya pudiste realizar el pago de tu inscripción con tu DNI o si tuviste algún inconveniente con el aplicativo. Avísame para registrarlo en el sistema y asegurar tu vacante.`;
         }
 
-        // DÍA 3 (Último día antes de pasar a Recuperables)
+        // DÍA 3 (Cierre de pago hoy)
         if (dias === 2) {
-          return `${hola(p)}, te escribo un mensaje rápido de Admisión de la Universidad Autónoma 😊\n\nHoy estamos cerrando la lista de inscritos${carreraTxt} de esta semana y no quería que te quedes fuera.\n\nSi deseas asegurar tu vacante hoy mismo, avísame y te comparto los medios de pago al instante. ¿Lo vemos juntos?`;
+          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de S/ 50 y tu código DNI sigue activo para pagar en línea. ¿Lo realizas hoy para dejarte inscrito de una vez?`;
         }
 
-        // DÍA 4+ (Recuperable - Reactivación de chat)
-        return `${hola(p)}, ¿qué tal? Te saluda ${((cloud.cfg && cloud.cfg.user) || 'tu asesor').split(' ')[0]} de la Universidad Autónoma 👋\n\nVi que quedó pendiente tu inscripción${carreraTxt} y quería saber si aún tienes pensado iniciar clases con nosotros.\n\nSi deseas retomar tu proceso o necesitas facilidades con los medios de pago, escríbeme por aquí y te apoyo con gusto.`;
+        // DÍA 4+ (Recuperables - cerrar pago)
+        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que quedó pendiente el pago de tu inscripción con tu DNI. Cuéntame, ¿lo vas a realizar esta semana para reactivar tu vacante con la tarifa promocional?`;
       }
     },
     {
