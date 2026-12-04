@@ -118,6 +118,8 @@
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const cleanDni = (v) => String(v || '').replace(/\D/g, '').slice(0, 12);
   const EXAMEN_URL = 'https://virtual.autonoma.edu.pe/Admision/PostulanteInscripcion/Login.aspx';
+  const COSTO_INSCRIPCION = 'S/ 50';      // ← Cambia aquí el precio de inscripción del mes
+  const COSTO_MATRICULA   = 'S/ 100.00';  // ← Cambia aquí el precio de matrícula del mes
 
   const PHONE_PATH = 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z';
   const ICONS = {
@@ -191,7 +193,7 @@
 
         // DÍA 1 (Directo al pago con tu texto exacto y DNI automático)
         if (dias === 0) {
-          return `Ya quedó habilitado tu código con tu número de DNI (${dniTxt}) para que puedas realizar el pago de tu inscripción (S/ 50) desde tu app bancaria. Me envías la captura por aquí apenas lo realices para validar tu cupo.`;
+          return `Ya quedó habilitado tu código con tu número de DNI (${dniTxt}) para que puedas realizar el pago de tu inscripción (${COSTO_INSCRIPCION}) desde tu app bancaria. Me envías la captura por aquí apenas lo realices para validar tu cupo.`;
         }
 
         // DÍA 2 (Seguimiento de pago)
@@ -201,7 +203,7 @@
 
         // DÍA 3 (Cierre de pago hoy)
         if (dias === 2) {
-          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de S/ 50 y tu código DNI${dniTxt ? ` (${dniTxt})` : ''} sigue activo para pagar en línea. ¿Lo realizas hoy para dejarte inscrito de una vez?`;
+          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de ${COSTO_INSCRIPCION} y tu código DNI${dniTxt ? ` (${dniTxt})` : ''} sigue activo para pagar en línea. ¿Lo realizas hoy para dejarte inscrito de una vez?`;
         }
 
         // DÍA 4+ (Recuperables - cerrar pago)
@@ -243,10 +245,9 @@
         return `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\nRevisando tu expediente, aún tienes pendiente subir ${d.length ? d.join(' y ') : 'algunos documentos'}. Es importante completarlo para que tu proceso quede validado y no tengas inconvenientes.\n\nPuedes subirlo desde tu campus virtual. Si necesitas ayuda con el proceso, cuenta conmigo.`;
       }
     },
-    
     {
       id: 'matricula',
-      titulo: 'Pago de matrícula S/ 100 (Día 1, 2, 3 y 4+)',
+      titulo: `Pago de matrícula ${COSTO_MATRICULA} (Día 1, 2, 3 y 4+)`,
       detalle: 'Para Ingresantes · directo al pago con DNI automático',
       texto: (p) => {
         const segMat = seguimientoMatricula(p);
@@ -254,26 +255,25 @@
         const asesor = ((cloud.cfg && cloud.cfg.user) || 'Miguel').split(' ')[0];
         const dniTxt = cleanDni(p.numeroDni);
 
-        // DÍA 1 (Recién aprobado - tu mensaje mejorado)
+        // DÍA 1 (Recién aprobado)
         if (dias === 0) {
-          return `¡Listo, ${primerNombre(p) || 'hola'}! 🎉 Acabo de activar tu matrícula promocional a solo *S/ 100.00*. Realiza el pago desde tu app bancaria de la misma manera que hiciste con tu inscripción${dniTxt ? ` con tu número de DNI (${dniTxt})` : ''}.\n\nMe envías la captura por aquí apenas lo realices para validar tu cupo.`;
+          return `¡Listo, ${primerNombre(p) || 'hola'}! 🎉 Acabo de activar tu matrícula promocional a solo *${COSTO_MATRICULA}*. Realiza el pago desde tu app bancaria de la misma manera que hiciste con tu inscripción${dniTxt ? ` con tu número de DNI (${dniTxt})` : ''}.\n\nMe envías la captura por aquí apenas lo realices para validar tu cupo.`;
         }
 
         // DÍA 2 (Seguimiento amable)
         if (dias === 1) {
-          return `${hola(p)}, ¿cómo estás? Te escribo para confirmar si ya pudiste realizar el pago de tu matrícula promocional de *S/ 100.00*${dniTxt ? ` con tu DNI (${dniTxt})` : ''} o si tuviste algún inconveniente con el aplicativo bancario. Avísame para validarlo y asegurar tu vacante.`;
+          return `${hola(p)}, ¿cómo estás? Te escribo para confirmar si ya pudiste realizar el pago de tu matrícula promocional de *${COSTO_MATRICULA}*${dniTxt ? ` con tu DNI (${dniTxt})` : ''} o si tuviste algún inconveniente con el aplicativo bancario. Avísame para validarlo y asegurar tu vacante.`;
         }
 
         // DÍA 3 (Cierre promocional hoy)
         if (dias === 2) {
-          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de matrícula a *S/ 100.00* y tu código${dniTxt ? ` DNI (${dniTxt})` : ''} sigue activo para pagar desde tu app bancaria. ¿Lo realizas hoy para dejar lista tu matrícula?`;
+          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de matrícula a *${COSTO_MATRICULA}* y tu código${dniTxt ? ` DNI (${dniTxt})` : ''} sigue activo para pagar desde tu app bancaria. ¿Lo realizas hoy para dejar lista tu matrícula?`;
         }
 
         // DÍA 4+ (Revivir chat)
-        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que ya aprobaste tu evaluación y solo quedó pendiente el pago de tu matrícula promocional de *S/ 100.00*${dniTxt ? ` con tu DNI (${dniTxt})` : ''}. Cuéntame, ¿lo realizas hoy para asegurar tu vacante e inicio de clases?`;
+        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que ya aprobaste tu evaluación y solo quedó pendiente el pago de tu matrícula promocional de *${COSTO_MATRICULA}*${dniTxt ? ` con tu DNI (${dniTxt})` : ''}. Cuéntame, ¿lo realizas hoy para asegurar tu vacante e inicio de clases?`;
       }
     },
-
     {
       id: 'pension', titulo: 'Pago de 1ra pensión', detalle: 'Recordatorio con descuento',
       texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\n¡Felicitaciones por tu matrícula! Te recuerdo que tu 1ra pensión se puede pagar con descuento si la realizas dentro del plazo establecido, así empiezas tus clases con todo al día.\n\n¿Te comparto los medios de pago o te ayudo con alguna duda? Cuenta conmigo para lo que necesites.`
