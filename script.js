@@ -177,8 +177,32 @@
 
   const WA_PLANTILLAS = [
     {
-      id: 'inscripcion', titulo: 'Pago de inscripción (3 días)', detalle: 'Para Registrados e Inscritos sin pago',
-      texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\nTe recuerdo que tu registro tiene una vigencia de 3 días para completar el pago de tu derecho de inscripción${p.carrera ? ` en ${p.carrera}` : ''} y asegurar tu participación en el proceso.\n\n¿Te comparto los medios de pago o te ayudo con alguna consulta? Cuenta conmigo.`
+      id: 'inscripcion',
+      titulo: 'Seguimiento de inscripción (dinámico por día)',
+      detalle: 'Cambia automáticamente según Día 1, Día 2, Día 3 o Recuperable',
+      texto: (p) => {
+        const carreraTxt = p.carrera ? ` en ${p.carrera}` : '';
+        const vig = vigenciaRegistro(p);
+        const dias = vig ? vig.diasTranscurridos : 0;
+
+        // DÍA 1 (Registrado hoy)
+        if (dias === 0) {
+          return `${hola(p)}, te saluda ${((cloud.cfg && cloud.cfg.user) || 'tu asesor').split(' ')[0]} del área de Admisión de la Universidad Autónoma 😊\n\nVi tu registro${carreraTxt} y quería darte la bienvenida. Ya tenemos todo listo para ayudarte a completar tu inscripción y asegurar tu vacante.\n\n¿Te envío los medios de pago o tienes alguna consulta sobre horarios o modalidades?`;
+        }
+
+        // DÍA 2 (Registrado ayer)
+        if (dias === 1) {
+          return `${hola(p)}, ¿cómo estás? Te escribo nuevamente de Admisión de la Universidad Autónoma 👋\n\nQuería saber si pudiste revisar la info${carreraTxt}. Aún estamos a tiempo de validar tu inscripción y reservar tu cupo para este inicio.\n\nCuéntame, ¿te ayudo con el enlace o los medios de pago para dejarlo listo hoy?`;
+        }
+
+        // DÍA 3 (Último día antes de pasar a Recuperables)
+        if (dias === 2) {
+          return `${hola(p)}, te escribo un mensaje rápido de Admisión de la Universidad Autónoma 😊\n\nHoy estamos cerrando la lista de inscritos${carreraTxt} de esta semana y no quería que te quedes fuera.\n\nSi deseas asegurar tu vacante hoy mismo, avísame y te comparto los medios de pago al instante. ¿Lo vemos juntos?`;
+        }
+
+        // DÍA 4+ (Recuperable - Reactivación de chat)
+        return `${hola(p)}, ¿qué tal? Te saluda ${((cloud.cfg && cloud.cfg.user) || 'tu asesor').split(' ')[0]} de la Universidad Autónoma 👋\n\nVi que quedó pendiente tu inscripción${carreraTxt} y quería saber si aún tienes pensado iniciar clases con nosotros.\n\nSi deseas retomar tu proceso o necesitas facilidades con los medios de pago, escríbeme por aquí y te apoyo con gusto.`;
+      }
     },
     {
       id: 'documentos', titulo: 'Documentos pendientes', detalle: 'Recordatorio de subida de DNI / Certificado',
