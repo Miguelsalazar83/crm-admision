@@ -116,12 +116,14 @@
   const MESES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   const DIAL_FORMAT = (num) => num.replace(/\D/g, '').replace(/^51(?=\d{9}$)/, '');
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const cleanDni = (v) => String(v || '').replace(/\D/g, '').slice(0, 12);
 
   const PHONE_PATH = 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z';
   const ICONS = {
     phone: `<path d="${PHONE_PATH}"/>`,
     wa: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>' +
       `<g transform="translate(7.6 7.6) scale(.38)" stroke-width="3.8"><path d="${PHONE_PATH}"/></g>`,
+    copy: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     pencil: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
     download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
@@ -179,29 +181,30 @@
     {
       id: 'inscripcion',
       titulo: 'Cobro de inscripción (dinámico Día 1, 2, 3 y 4+)',
-      detalle: 'Directo al pago según los días transcurridos',
+      detalle: 'Directo al pago con DNI automático según los días transcurridos',
       texto: (p) => {
         const vig = vigenciaRegistro(p);
         const dias = vig ? vig.diasTranscurridos : 0;
         const asesor = ((cloud.cfg && cloud.cfg.user) || 'Miguel').split(' ')[0];
+        const dniTxt = cleanDni(p.numeroDni);
 
-        // DÍA 1 (Directo al pago)
+        // DÍA 1 (Directo al pago con tu texto exacto y DNI automático)
         if (dias === 0) {
-          return `${hola(p)}, te saluda ${asesor} de Admisión de la Autónoma 😊 Ya quedó habilitado tu código con tu número de DNI para que puedas realizar el pago de tu inscripción (S/ 50) desde tu app bancaria. Me envías la captura por aquí apenas lo realices para validar tu cupo.`;
+          return `Ya quedó habilitado tu código con tu número de DNI (${dniTxt}) para que puedas realizar el pago de tu inscripción (S/ 50) desde tu app bancaria. Me envías la captura por aquí apenas lo realices para validar tu cupo.`;
         }
 
         // DÍA 2 (Seguimiento de pago)
         if (dias === 1) {
-          return `${hola(p)}, ¿cómo estás? Te escribo para confirmar si ya pudiste realizar el pago de tu inscripción con tu DNI o si tuviste algún inconveniente con el aplicativo. Avísame para registrarlo en el sistema y asegurar tu vacante.`;
+          return `${hola(p)}, ¿cómo estás? Te escribo para confirmar si ya pudiste realizar el pago de tu inscripción con tu DNI${dniTxt ? ` (${dniTxt})` : ''} o si tuviste algún inconveniente con el aplicativo. Avísame para registrarlo en el sistema y asegurar tu vacante.`;
         }
 
         // DÍA 3 (Cierre de pago hoy)
         if (dias === 2) {
-          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de S/ 50 y tu código DNI sigue activo para pagar en línea. ¿Lo realizas hoy para dejarte inscrito de una vez?`;
+          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de S/ 50 y tu código DNI${dniTxt ? ` (${dniTxt})` : ''} sigue activo para pagar en línea. ¿Lo realizas hoy para dejarte inscrito de una vez?`;
         }
 
         // DÍA 4+ (Recuperables - cerrar pago)
-        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que quedó pendiente el pago de tu inscripción con tu DNI. Cuéntame, ¿lo vas a realizar esta semana para reactivar tu vacante con la tarifa promocional?`;
+        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que quedó pendiente el pago de tu inscripción con tu DNI${dniTxt ? ` (${dniTxt})` : ''}. Cuéntame, ¿lo vas a realizar esta semana para reactivar tu vacante con la tarifa promocional?`;
       }
     },
     {
@@ -220,10 +223,6 @@
       texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\n¡Felicitaciones por tu matrícula! Te recuerdo que tu 1ra pensión se puede pagar con descuento si la realizas dentro del plazo establecido, así empiezas tus clases con todo al día.\n\n¿Te comparto los medios de pago o te ayudo con alguna duda? Cuenta conmigo para lo que necesites.`
     }
   ];
-
-  const WA_MENSAJE = (p, c) =>
-    `Hola, te escribo de Admisión de la Universidad Autónoma. Tienes pendiente el pago de tu ${c.tipo === 'INSCRIPCIÓN' ? 'inscripción' : 'matrícula'}` +
-    ` y quedamos en que lo realizarías ${c.dias > 0 ? 'hace unos días' : 'hoy'}. ¿Te ayudo a completarlo?`;
 
   function waNumber(p) {
     const raw = String(telefonoDe(p) || '');
@@ -255,7 +254,7 @@
   let compromisosHora = {};
   let dashCfg = { meta: 0 };
   let compromisos = {};
-  let activeKpi = ''; // '', 'Registrados', 'Postulante', 'Inscrito', 'Ingresante', 'Recuperables', 'Matriculado', 'Cobros'
+  let activeKpi = '';
   let globalQuery = '';
   let sort = { key: 'fecha', dir: -1 };
   let activeDrawerId = null;
@@ -263,7 +262,6 @@
 
   const telefonoDe = (p) => p.telefono || p.celular || '';
   const RANK = { Registrado: 0, Inscrito: 1, Postulante: 2, Ingresante: 3, Matriculado: 4 };
-  const ESTADO_BADGE = { Matriculado: 'b-ok', Ingresante: 'b-info', Postulante: 'b-warn', Inscrito: 'b-or', Registrado: 'b-na' };
 
   function esRecuperable(p) { return !!p.recuperable; }
 
@@ -499,13 +497,13 @@
   }
   const cobroTxt = (c) => `${c.dias > 0 ? 'Vencido' : 'Hoy'} · cobrar ${c.tipo === 'INSCRIPCIÓN' ? 'inscripción' : 'matrícula'}`;
 
-  /* ===== DEFINICIÓN DE COLUMNAS COMPACTAS (SIN SCROLL HORIZONTAL) ===== */
+  /* ===== DEFINICIÓN DE COLUMNAS COMPACTAS ===== */
   const COLS = [
     {
       key: 'nombre',
       label: 'Alumno',
       kind: 'text',
-      val: (p) => p.nombres || '',
+      val: (p) => `${p.nombres || ''} ${p.numeroDni || ''}`,
       sortVal: (p) => p.nombres || '',
       cls: 'name'
     },
@@ -744,7 +742,7 @@
   let importData = null;
 
   function findHeaderRow(rows) {
-    const keywords = ['NOMBRE', 'ALUMNO', 'ESTUDIANTE', 'POSTULANTE', 'APELLIDO', 'PROSPECTO', 'INTERESADO', 'TELEFONO', 'CELULAR', 'CORREO', 'EMAIL', 'CARRERA'];
+    const keywords = ['NOMBRE', 'ALUMNO', 'ESTUDIANTE', 'POSTULANTE', 'APELLIDO', 'PROSPECTO', 'INTERESADO', 'DNI', 'DOCUMENTO', 'TELEFONO', 'CELULAR', 'CORREO', 'EMAIL', 'CARRERA'];
     for (let i = 0; i < Math.min(15, rows.length); i++) {
       const row = rows[i] || [];
       const vals = row.map((v) => String(v || '').toUpperCase().trim());
@@ -757,6 +755,7 @@
   const SYNONYMS = {
     nombre: ['nombres', 'nombre', 'alumno', 'alumnos', 'estudiante', 'estudiantes', 'postulante', 'postulantes', 'prospecto', 'interesado', 'nombre completo', 'apellidos y nombres', 'nombres y apellidos', 'nombre y apellido'],
     apellidos: ['apellidos', 'apellido', 'apellido paterno', 'apellido materno', 'ape. paterno', 'ape paterno', 'ape. materno', 'ape materno'],
+    numeroDni: ['dni', 'nro dni', 'numero dni', 'n° dni', 'documento', 'nro documento', 'numero de documento', 'doc identidad'],
     telefono: ['telefono', 'celular', 'cel', 'movil', 'whatsapp', 'nro celular', 'numero', 'contacto', 'tel'],
     correo: ['correo', 'email', 'e-mail', 'correo electronico', 'mail'],
     sede: ['sede', 'campus', 'filial', 'local', 'sucursal'],
@@ -816,6 +815,7 @@
       { key: 'nombre', label: 'Nombre completo *', required: true },
       { key: 'apellidos', label: 'Apellidos (opcional, se combina con Nombres)' },
       { key: 'nombres', label: 'Nombres (opcional, se combina con Apellidos)' },
+      { key: 'numeroDni', label: 'N° DNI' },
       { key: 'telefono', label: 'Teléfono' },
       { key: 'correo', label: 'Correo' },
       { key: 'sede', label: 'Sede' },
@@ -979,6 +979,7 @@
       const p = {
         id: norm(nombres),
         nombres,
+        numeroDni: cleanDni(getVal('numeroDni') || ''),
         correo: (getVal('correo') || '').toLowerCase(),
         telefono: normalizePhones(getVal('telefono') || ''),
         fechaRegistro: getVal('fechaRegistro') || '',
@@ -1125,7 +1126,6 @@
     localStorage.setItem(DASH_KEY, JSON.stringify(dashCfg));
   });
 
-  // Botón colapsar/expandir Dashboard
   if ($('btnToggleDash')) {
     $('btnToggleDash').addEventListener('click', () => {
       const dash = $('dash');
@@ -1177,7 +1177,6 @@
     };
     const manualFlags = { estado: true, pagoInscripcion: true, postulante: true, ingresante: true, matricula: true };
 
-    // Salida automática de Recuperables al avanzar a Postulante, Ingresante o Matriculado
     if (['Postulante', 'Ingresante', 'Matriculado'].includes(nuevoEstado) && p.recuperable) {
       p.recuperable = false;
       patchFields.recuperable = false;
@@ -1243,8 +1242,8 @@
     await cloudPatch(id, { compromisoHora: value || '' });
   }
 
- const KPI_MATCHERS = {
-    Registrados: () => true, // Todos los registros totales (104)
+  const KPI_MATCHERS = {
+    Registrados: () => true,
     Postulante:  (p) => !esRecuperable(p) && nivel(p) === 'Postulante',
     Inscrito:    (p) => !esRecuperable(p) && nivel(p) === 'Inscrito',
     Ingresante:  (p) => !esRecuperable(p) && nivel(p) === 'Ingresante',
@@ -1261,12 +1260,11 @@
       if (activeKpi && KPI_MATCHERS[activeKpi]) {
         if (!KPI_MATCHERS[activeKpi](p)) return false;
       } else {
-        // Vista general por defecto: oculta recuperables
         if (esRecuperable(p)) return false;
       }
 
       if (ym && !delMes(p, ym)) return false;
-      if (q && !norm(`${p.nombres} ${telefonoDe(p)} ${p.correo} ${p.carrera} ${p.sede} ${p.notas || ''}`).includes(q)) return false;
+      if (q && !norm(`${p.nombres} ${p.numeroDni || ''} ${telefonoDe(p)} ${p.correo} ${p.carrera} ${p.sede} ${p.notas || ''}`).includes(q)) return false;
       return active.every((c) => {
         const f = filters[c.key], v = c.val(p);
         return c.kind === 'select' ? v === f : norm(v).includes(norm(f));
@@ -1288,7 +1286,6 @@
 
   function toggleKpiFilter(key) {
     activeKpi = activeKpi === key ? '' : key;
-    // Al pulsar un KPI, limpiamos filtro de columna Estado para que no choque
     delete filters.estado;
     const estSel = document.querySelector('#filters select[data-key="estado"]');
     if (estSel) estSel.value = '';
@@ -1337,7 +1334,6 @@
     $('kpis').replaceChildren(...boxes, alerta);
     renderDash();
   }
- 
 
   function buildHead() {
     const heads = $('heads'), fl = $('filters');
@@ -1393,14 +1389,14 @@
   function closePop() { if (pop) { pop.remove(); pop = null; } if (popAnchor) { popAnchor.classList.remove('open'); popAnchor = null; } }
   function placePop(node, anchor) {
     const r = anchor.getBoundingClientRect();
-    node.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 304)) + 'px';
+    node.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 340)) + 'px';
     node.style.top = (r.bottom + 6) + 'px';
     document.body.append(node);
     const pr = node.getBoundingClientRect();
     if (pr.bottom > window.innerHeight - 8) node.style.top = Math.max(8, r.top - pr.height - 6) + 'px';
   }
 
-let waWin = null;
+  let waWin = null;
   function openWaWeb(phone, text) {
     const url = `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`;
     try {
@@ -1410,25 +1406,69 @@ let waWin = null;
     if (waWin) waWin.focus();
   }
 
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      snack('Mensaje copiado al portapapeles ✓', 2200, true);
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      snack('Mensaje copiado al portapapeles ✓', 2200, true);
+    }
+  }
+
   function openWaMenu(p, anchor) {
     const wasSame = popAnchor === anchor; closePop(); if (wasSame) return;
     const num = waNumber(p);
     const popEl = el('div', 'wa-pop');
-    const head = el('div', 'wa-pop-head'); head.append('Plantillas para ', el('b', '', primerNombre(p) || p.nombres)); popEl.append(head);
-    if (!num) popEl.append(el('div', 'wa-pop-note', 'Agrega un celular peruano (9 dígitos) para enviar WhatsApp.'));
+    popEl.style.minWidth = '320px';
+    const head = el('div', 'wa-pop-head');
+    head.append('Plantillas para ', el('b', '', primerNombre(p) || p.nombres));
+    if (p.numeroDni) head.append(el('span', '', ` · DNI ${p.numeroDni}`));
+    popEl.append(head);
+
+    if (!num) popEl.append(el('div', 'wa-pop-note', 'Agrega un celular peruano (9 dígitos) para abrir WhatsApp directo (aún puedes copiar el texto).'));
+
     for (const tpl of WA_PLANTILLAS) {
-      const btn = el('button', 'wa-item');
-      btn.type = 'button';
-      if (!num) btn.disabled = true;
-      const box = el('div'); box.append(el('b', '', tpl.titulo), el('span', '', tpl.detalle));
-      btn.append(icon('wa', 16), box);
-      btn.addEventListener('click', (e) => {
+      const row = el('div', 'wa-item');
+      row.style.cssText = 'display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:default;';
+
+      const mainBtn = el('button', '');
+      mainBtn.type = 'button';
+      mainBtn.style.cssText = 'flex:1;display:flex;align-items:flex-start;gap:8px;background:none;border:0;text-align:left;cursor:pointer;color:inherit;padding:2px;';
+      if (!num) {
+        mainBtn.disabled = true;
+        mainBtn.style.opacity = '0.55';
+        mainBtn.style.cursor = 'not-allowed';
+      }
+      const box = el('div');
+      box.append(el('b', '', tpl.titulo), el('span', '', tpl.detalle));
+      mainBtn.append(icon('wa', 16), box);
+      mainBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
         closePop();
         if (num) openWaWeb(num, tpl.texto(p));
       });
-      popEl.append(btn);
+
+      const copyBtn = el('button', 'btn small ghost', 'Copiar');
+      copyBtn.type = 'button';
+      copyBtn.title = 'Copiar mensaje al portapapeles';
+      copyBtn.style.cssText = 'flex-shrink:0;padding:4px 8px;font-size:11px;display:inline-flex;align-items:center;gap:4px;';
+      copyBtn.prepend(icon('copy', 12));
+      copyBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        await copyText(tpl.texto(p));
+        closePop();
+      });
+
+      row.append(mainBtn, copyBtn);
+      popEl.append(row);
     }
     placePop(popEl, anchor); pop = popEl; popAnchor = anchor; anchor.classList.add('open');
   }
@@ -1526,7 +1566,6 @@ let waWin = null;
     const p = prospects.find((x) => x.id === id);
     if (!p) return closeDrawer();
 
-    // Cabecera y badges
     const est = nivel(p);
     const badges = $('drwBadges');
     badges.innerHTML = '';
@@ -1540,9 +1579,8 @@ let waWin = null;
 
     $('drwNombre').value = p.nombres || '';
     const fReg = fechaISO(p.fechaRegistro) ? fmtFecha(fechaISO(p.fechaRegistro)) : (p.fechaRegistro || 'Sin fecha');
-    $('drwSub').textContent = `Registro: ${fReg} · Asesor: ${p.owner || cloud.cfg?.user || 'Sin asignar'}`;
+    $('drwSub').textContent = `Registro: ${fReg}${p.numeroDni ? ` · DNI: ${p.numeroDni}` : ''} · Asesor: ${p.owner || cloud.cfg?.user || 'Sin asignar'}`;
 
-    // Barra rápida de comunicación (Llamar Five9 + WhatsApp Plantillas)
     const qbar = $('drwQuickBar');
     qbar.innerHTML = '';
     const num = waNumber(p);
@@ -1564,40 +1602,34 @@ let waWin = null;
       qbar.append(el('span', 'call-badge', `${p.intentosLlamada} llamada(s)`));
     }
 
-    // Inputs de Contacto y Registro
+    if ($('drwDniNum')) $('drwDniNum').value = p.numeroDni || '';
     $('drwTelefono').value = telefonoDe(p);
     $('drwFecha').value = fechaISO(p.fechaRegistro);
     $('drwCorreo').value = p.correo || '';
 
-    // Estado y Académico
     $('drwEstado').value = est;
     $('drwRecupero').value = p.recuperable ? 'Sí' : 'No';
     $('drwSede').value = (p.sede || '').toUpperCase();
     $('drwModEst').value = (p.modalidadEstudio || '').toUpperCase();
 
-    // Poblar carreras dinámicamente
     const carSel = $('drwCarrera');
     const listaCarreras = [...new Set([...carrerasPara(p.sede, p.modalidadEstudio), p.carrera].filter(Boolean))];
     carSel.replaceChildren(new Option('Sin datos', ''), ...listaCarreras.map((c) => new Option(c, c)));
     carSel.value = p.carrera || '';
 
-    // Poblar modalidad de ingreso
     const modIngSel = $('drwModIng');
     const listaModIng = [...new Set([...MODALIDADES_INGRESO, p.modalidadIngreso].filter(Boolean))];
     modIngSel.replaceChildren(new Option('Sin datos', ''), ...listaModIng.map((m) => new Option(m, m)));
     modIngSel.value = p.modalidadIngreso || '';
 
-    // Documentos y Compromiso
     $('drwDni').value = p.dniEstado || '';
     $('drwCert').value = p.certificadoEstado || '';
     $('drwCompromiso').value = fc(p);
     $('drwHora').value = compromisosHora[p.id] || '';
 
-    // Bitácora
     renderDrawerTimeline(p);
   }
 
-  // Enlazar eventos del Drawer una sola vez
   $('drwClose').addEventListener('click', closeDrawer);
   $('drwDoneBtn').addEventListener('click', closeDrawer);
   $('drawerBackdrop').addEventListener('click', closeDrawer);
@@ -1612,6 +1644,20 @@ let waWin = null;
     await cloudPatch(p.id, { nombres: val }, { nombres: true });
     snack('Nombre actualizado ✓', 1500, true);
   });
+
+  if ($('drwDniNum')) {
+    $('drwDniNum').addEventListener('change', async () => {
+      const p = prospects.find((x) => x.id === activeDrawerId);
+      if (!p) return;
+      const val = cleanDni($('drwDniNum').value);
+      $('drwDniNum').value = val;
+      p.numeroDni = val;
+      render(false);
+      renderDrawerContent(p.id);
+      await cloudPatch(p.id, { numeroDni: val }, { numeroDni: !!val });
+      snack('N° DNI guardado ✓', 1500, true);
+    });
+  }
 
   $('drwTelefono').addEventListener('change', async () => {
     const p = prospects.find((x) => x.id === activeDrawerId);
@@ -1812,13 +1858,10 @@ let waWin = null;
         if (activeDrawerId === p.id) tr.classList.add('is-selected');
         if (idx > 0 && idx === firstUnpinned) tr.classList.add('pin-end');
 
-        // Al hacer clic en la fila, abrir ficha lateral
         tr.addEventListener('click', () => openDrawer(p.id));
 
-        // 1. Columna #
         tr.append(el('td', 'n', String(idx + 1)));
 
-        // 2. Columna Alumno (Nombre + Fecha registro + mini indicadores de docs/recupero)
         const tdNom = el('td', 'name');
         const stackNom = el('div', 'cell-stack');
         const mainNom = el('span', 'main-txt', p.nombres || '');
@@ -1826,13 +1869,13 @@ let waWin = null;
         const subNom = el('div', 'sub-txt');
         const fReg = fechaISO(p.fechaRegistro) ? fmtFecha(fechaISO(p.fechaRegistro)) : (p.fechaRegistro || '');
         if (fReg) subNom.append(document.createTextNode(fReg));
+        if (p.numeroDni) subNom.append(el('span', 'mini-chip', `DNI ${p.numeroDni}`));
         if (esRecuperable(p)) subNom.append(el('span', 'mini-chip rec', 'Recuperable'));
         if (p.notas) subNom.append(el('span', 'mini-chip', 'Con notas'));
         stackNom.append(mainNom, subNom);
         tdNom.append(stackNom);
         tr.append(tdNom);
 
-        // 3. Columna Contacto (Teléfono + Botón Five9 + Botón WhatsApp)
         const tdTel = el('td', 'phone');
         const cellTel = el('div', 'cell');
         const telTxt = el('span', '', telefonoDe(p) || EMPTY);
@@ -1847,13 +1890,11 @@ let waWin = null;
         cellTel.append(call);
 
         const waBtn = iconBtn('button', 'wa', 'wa wa-trigger', 'Plantillas de WhatsApp');
-        if (!num) waBtn.disabled = true;
         waBtn.addEventListener('click', (e) => { e.stopPropagation(); openWaMenu(p, waBtn); });
         cellTel.append(waBtn);
         tdTel.append(cellTel);
         tr.append(tdTel);
 
-        // 4. Columna Carrera y Sede (Apiladas limpiamente)
         const tdCar = el('td');
         const stackCar = el('div', 'cell-stack');
         const mainCar = el('span', 'main-txt', p.carrera || EMPTY);
@@ -1866,7 +1907,6 @@ let waWin = null;
         tdCar.append(stackCar);
         tr.append(tdCar);
 
-        // 5. Columna Estado Actual (Badge desplegable rápido)
         const tdEst = el('td');
         const btnEst = el('button', 'estado-badge estado-' + est, est + ' ');
         btnEst.type = 'button';
@@ -1876,7 +1916,6 @@ let waWin = null;
         tdEst.append(btnEst);
         tr.append(tdEst);
 
-        // 6. Columna Alerta / Vigencia 3d
         const tdAlert = el('td');
         const vig = vigenciaRegistro(p);
         if (cob) {
@@ -1895,7 +1934,6 @@ let waWin = null;
         }
         tr.append(tdAlert);
 
-        // 7. Columna Compromiso + Botón Ficha
         const tdComp = el('td');
         const cellComp = el('div', 'cell');
         cellComp.style.justifyContent = 'space-between';
@@ -1921,9 +1959,9 @@ let waWin = null;
   function exportXlsx() {
     const rows = view();
     if (!rows.length) return alert('No hay filas que exportar.');
-    const headers = ['#', 'Nombre', 'Correo', 'Teléfono', 'F. Registro', 'Sede', 'Carrera', 'Mod. Estudio', 'Mod. Ingreso', 'Estado Actual', 'Recupero', 'DNI (Estado)', 'Certificado', 'Fecha Compromiso', 'Hora Aviso', 'Intentos Llamada', 'Dueño', 'Notas'];
+    const headers = ['#', 'Nombre', 'N° DNI', 'Correo', 'Teléfono', 'F. Registro', 'Sede', 'Carrera', 'Mod. Estudio', 'Mod. Ingreso', 'Estado Actual', 'Recupero', 'DNI (Estado)', 'Certificado', 'Fecha Compromiso', 'Hora Aviso', 'Intentos Llamada', 'Dueño', 'Notas'];
     const data = rows.map((p, idx) => [
-      idx + 1, p.nombres || '', p.correo || '', telefonoDe(p), p.fechaRegistro || '', p.sede || '', p.carrera || '', p.modalidadEstudio || '', p.modalidadIngreso || '', nivel(p), p.recuperable ? 'Sí' : 'No', p.dniEstado || '', p.certificadoEstado || '', fmtFecha(fc(p)), compromisosHora[p.id] || '', p.intentosLlamada || 0, p.owner || '', p.notas || ''
+      idx + 1, p.nombres || '', p.numeroDni || '', p.correo || '', telefonoDe(p), p.fechaRegistro || '', p.sede || '', p.carrera || '', p.modalidadEstudio || '', p.modalidadIngreso || '', nivel(p), p.recuperable ? 'Sí' : 'No', p.dniEstado || '', p.certificadoEstado || '', fmtFecha(fc(p)), compromisosHora[p.id] || '', p.intentosLlamada || 0, p.owner || '', p.notas || ''
     ]);
     const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
     const wb = XLSX.utils.book_new();
@@ -1934,11 +1972,11 @@ let waWin = null;
   function exportCsv() {
     const rows = view();
     if (!rows.length) return alert('No hay filas que exportar.');
-    const headers = ['Nombre', 'Correo', 'Teléfono', 'Fecha Registro', 'Sede', 'Carrera', 'Modalidad Estudio', 'Modalidad Ingreso', 'Estado Actual', 'DNI', 'Certificado', 'Recupero', 'Fecha Compromiso', 'Hora Aviso', 'Intentos Llamada', 'Dueño', 'Notas'];
+    const headers = ['Nombre', 'N° DNI', 'Correo', 'Teléfono', 'Fecha Registro', 'Sede', 'Carrera', 'Modalidad Estudio', 'Modalidad Ingreso', 'Estado Actual', 'DNI', 'Certificado', 'Recupero', 'Fecha Compromiso', 'Hora Aviso', 'Intentos Llamada', 'Dueño', 'Notas'];
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = [headers.join(';')];
     rows.forEach((p) => lines.push([
-      p.nombres, p.correo, telefonoDe(p), p.fechaRegistro, p.sede, p.carrera, p.modalidadEstudio, p.modalidadIngreso, nivel(p), p.dniEstado, p.certificadoEstado, p.recuperable ? 'Sí' : 'No', fmtFecha(fc(p)), compromisosHora[p.id] || '', p.intentosLlamada || 0, p.owner || '', p.notas
+      p.nombres, p.numeroDni || '', p.correo, telefonoDe(p), p.fechaRegistro, p.sede, p.carrera, p.modalidadEstudio, p.modalidadIngreso, nivel(p), p.dniEstado, p.certificadoEstado, p.recuperable ? 'Sí' : 'No', fmtFecha(fc(p)), compromisosHora[p.id] || '', p.intentosLlamada || 0, p.owner, p.notas
     ].map(esc).join(';')));
     const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const a = el('a'); a.href = URL.createObjectURL(blob); a.download = `crm_admision_${hoyISO()}.csv`; a.click();
@@ -1947,8 +1985,8 @@ let waWin = null;
   function loadDemo() {
     const hoy = hoyISO();
     prospects = [
-      { id: 'caceres huaman elias abel', nombres: 'CACERES HUAMAN ELIAS ABEL', correo: 'elias.caceres@gmail.com', telefono: '987654321', fechaRegistro: '01/12/2026', sede: 'LIMA SUR', carrera: 'INGENIERÍA DE SISTEMAS', modalidadEstudio: 'PRESENCIAL', modalidadIngreso: 'EXAMEN PREFERENTE', estado: 'Inscrito', pagoInscripcion: true, postulante: false, ingresante: false, matricula: false, dniEstado: 'Aprobado por Admisión', certificadoEstado: 'Pendiente', notas: 'Pendiente pago de inscripción antes del jueves', compromiso: hoy, recuperable: false },
-      { id: 'quispe mamani rosa elena', nombres: 'QUISPE MAMANI ROSA ELENA', correo: 'rosa.quispe@hotmail.com', telefono: '912345678', fechaRegistro: '28/11/2026', sede: 'LIMA NORTE', carrera: 'ADMINISTRACIÓN DE EMPRESAS', modalidadEstudio: 'SEMIPRESENCIAL', modalidadIngreso: 'TRASLADO EXTERNO', estado: 'Matriculado', pagoInscripcion: true, postulante: true, ingresante: true, matricula: true, dniEstado: 'Aprobado por Admisión', certificadoEstado: 'Aprobado por Admisión', notas: 'Proceso completo', recuperable: false }
+      { id: 'caceres huaman elias abel', nombres: 'CACERES HUAMAN ELIAS ABEL', numeroDni: '77345071', correo: 'elias.caceres@gmail.com', telefono: '987654321', fechaRegistro: '01/12/2026', sede: 'LIMA SUR', carrera: 'INGENIERÍA DE SISTEMAS', modalidadEstudio: 'PRESENCIAL', modalidadIngreso: 'EXAMEN PREFERENTE', estado: 'Inscrito', pagoInscripcion: true, postulante: false, ingresante: false, matricula: false, dniEstado: 'Aprobado por Admisión', certificadoEstado: 'Pendiente', notas: 'Pendiente pago de inscripción antes del jueves', compromiso: hoy, recuperable: false },
+      { id: 'quispe mamani rosa elena', nombres: 'QUISPE MAMANI ROSA ELENA', numeroDni: '74589632', correo: 'rosa.quispe@hotmail.com', telefono: '912345678', fechaRegistro: '28/11/2026', sede: 'LIMA NORTE', carrera: 'ADMINISTRACIÓN DE EMPRESAS', modalidadEstudio: 'SEMIPRESENCIAL', modalidadIngreso: 'TRASLADO EXTERNO', estado: 'Matriculado', pagoInscripcion: true, postulante: true, ingresante: true, matricula: true, dniEstado: 'Aprobado por Admisión', certificadoEstado: 'Aprobado por Admisión', notas: 'Proceso completo', recuperable: false }
     ];
     cloud.demo = true; setState('demo');
     showBar('info', 'Estás viendo datos de ejemplo (no se guardan en Google Sheets)', '', [['Volver a la nube', () => { cloud.demo = false; loadAll(); }, true]]);
@@ -1990,6 +2028,7 @@ let waWin = null;
     if (!API.isConfigured(cloud.cfg)) return openCloudDialog();
     $('nvoFecha').value = hoyISO();
     $('nvoNombres').value = '';
+    if ($('nvoDniNum')) $('nvoDniNum').value = '';
     $('nvoCorreo').value = '';
     $('nvoTelefono').value = '';
     $('nvoSede').value = '';
@@ -2043,9 +2082,11 @@ let waWin = null;
     if (existente) { btn.disabled = false; btn.textContent = 'Guardar Prospecto'; return snack('Ya existe un prospecto con ese nombre', 3500); }
     const estado = $('nvoEstado').value;
     const recupero = $('nvoRecupero').value === 'Sí';
+    const numeroDni = $('nvoDniNum') ? cleanDni($('nvoDniNum').value) : '';
     const nuevo = {
       id,
       nombres: nombres.toUpperCase(),
+      numeroDni,
       correo: $('nvoCorreo').value.trim().toLowerCase(),
       telefono: normalizePhones($('nvoTelefono').value) || '',
       fechaRegistro: (() => { const v = $('nvoFecha').value; if (!v) return fmtFecha(hoyISO()); const [y, m, d] = String(v).split('-'); return `${d}/${m}/${y}`; })(),
@@ -2065,7 +2106,12 @@ let waWin = null;
       compromisoHora: $('nvoHora').value || '',
       notas: $('nvoNotas').value || '',
       owner: cloud.cfg.user || 'Agente',
-      manual: { estado: true, telefono: !!$('nvoTelefono').value.trim(), correo: !!$('nvoCorreo').value.trim() }
+      manual: {
+        estado: true,
+        numeroDni: !!numeroDni,
+        telefono: !!$('nvoTelefono').value.trim(),
+        correo: !!$('nvoCorreo').value.trim()
+      }
     };
     try {
       showBar('busy', 'Guardando nuevo prospecto…', nombres);

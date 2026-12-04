@@ -57,7 +57,7 @@
       <div class="panel-tools">
         <div class="global-search">
           <span data-ico="search"></span>
-          <input type="search" id="globalSearch" placeholder="Buscar alumno, celular, carrera o correo…" aria-label="Búsqueda global">
+          <input type="search" id="globalSearch" placeholder="Buscar alumno, DNI, celular, carrera o correo…" aria-label="Búsqueda global">
           <kbd>Ctrl+K</kbd>
         </div>
         <button class="btn primary" id="btnNuevo" type="button" title="Registrar un nuevo prospecto"><span data-ico="users"></span>+ Nuevo Prospecto</button>
@@ -104,13 +104,16 @@
       <div class="drawer-section">
         <h3>Contacto y Registro</h3>
         <div class="drawer-grid-2">
+          <label>N° DNI
+            <input type="text" id="drwDniNum" maxlength="12" inputmode="numeric" placeholder="77345071">
+          </label>
           <label>Teléfono / Celular
             <input type="text" id="drwTelefono" placeholder="987654321">
           </label>
           <label>Fecha de Registro
             <input type="date" id="drwFecha">
           </label>
-          <label class="span-2">Correo electrónico
+          <label>Correo electrónico
             <input type="email" id="drwCorreo" placeholder="correo@ejemplo.com">
           </label>
         </div>
@@ -206,7 +209,7 @@
     </div>
   </aside>
 
-  <!-- MODALES EXISTENTES (SIN CAMBIOS DE ID) -->
+  <!-- MODALES EXISTENTES -->
   <dialog class="cloud" id="cloudDlg" aria-labelledby="cloudDlgTitle">
     <form method="dialog" id="cloudForm" autocomplete="off">
       <h2 id="cloudDlgTitle">Conexión con Google Sheets</h2>
@@ -230,6 +233,7 @@
       <h2 id="nuevoDlgTitle">Nuevo Prospecto</h2>
       <p class="help">Completa los datos del alumno. El campo Nombres y Apellidos es obligatorio.</p>
       <label>Nombres y Apellidos<input id="nvoNombres" type="text" maxlength="120" placeholder="Ej. Juan Pérez García" required></label>
+      <label>N° DNI<input id="nvoDniNum" type="text" maxlength="12" inputmode="numeric" placeholder="Ej. 77345071"></label>
       <label>Correo electrónico<input id="nvoCorreo" type="email" placeholder="ejemplo@correo.com"></label>
       <label>Teléfono / Celular<input id="nvoTelefono" type="text" placeholder="987654321"></label>
       <label>Fecha de Registro<input id="nvoFecha" type="date"></label>
