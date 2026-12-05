@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CRM de Admisión · Web App</title>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=4.4">
 </head>
 <body>
   <div class="busybar" id="busyBar" aria-hidden="true"></div>
@@ -15,7 +15,7 @@
         <span class="brand-mark" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </span>
-        <div class="brand-text"><h1>CRM Admisión</h1><p>Versión Web Única · v4.2 · Vista Compacta + Ficha Lateral</p></div>
+        <div class="brand-text"><h1>CRM Admisión</h1><p>Versión Web Única · v4.4 · Vista Compacta + Ficha Lateral</p></div>
       </div>
       <div class="top-actions">
         <span class="sync-meta" id="sync"></span>
@@ -161,6 +161,13 @@
           <label class="span-2">Modalidad de Ingreso
             <select id="drwModIng"></select>
           </label>
+          <label class="span-2">Convalidación
+            <select id="drwConvalidacion">
+              <option value="">No aplica / Por definir</option>
+              <option value="CON">Sí (Con convalidación)</option>
+              <option value="SIN">No (Sin convalidación)</option>
+            </select>
+          </label>
         </div>
       </div>
 
@@ -278,6 +285,13 @@
           <option>UNIVERSIDADES NO LICENCIADAS</option>
         </select>
       </label>
+      <label>Convalidación
+        <select id="nvoConvalidacion">
+          <option value="">No aplica / Por definir</option>
+          <option value="CON">Sí (Con convalidación)</option>
+          <option value="SIN">No (Sin convalidación)</option>
+        </select>
+      </label>
       <label>Estado Actual
         <select id="nvoEstado">
           <option value="Registrado">Registrado</option>
@@ -330,6 +344,6 @@
 
   <div class="snack" id="snack" role="status" hidden></div>
 
-<script src="script.js"></script>
+<script src="script.js?v=4.4"></script>
 </body>
 </html>

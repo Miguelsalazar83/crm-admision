@@ -117,9 +117,144 @@
   const DIAL_FORMAT = (num) => num.replace(/\D/g, '').replace(/^51(?=\d{9}$)/, '');
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const cleanDni = (v) => String(v || '').replace(/\D/g, '').slice(0, 12);
+
+  /* ===== PARÁMETROS EDITABLES DE CAMPAÑA (MODIFICA SOLO AQUÍ CADA MES) ===== */
   const EXAMEN_URL = 'https://virtual.autonoma.edu.pe/Admision/PostulanteInscripcion/Login.aspx';
-  const COSTO_INSCRIPCION = 'S/ 50';      // ← Cambia aquí el precio de inscripción del mes
-  const COSTO_MATRICULA   = 'S/ 100.00';  // ← Cambia aquí el precio de matrícula del mes
+  const CAMPUS_URL = 'https://virtual.autonoma.edu.pe/Campus/Login.aspx';
+  const COSTO_INSCRIPCION = 'S/ 50';                 // ← Precio de inscripción del mes
+  const COSTO_MATRICULA   = 'S/ 100.00';             // ← Precio de matrícula del mes
+  const PLAZO_PRIMERA_PENSION = 'el 31 de diciembre'; // ← Fecha límite del descuento de 1ra pensión
+
+  const MODALIDADES_DUALES = [
+    'EGRESADO INSTITUTO',
+    'CONVENIO INSTITUTOS',
+    'SEGUNDA CARRERA',
+    'TRASLADO EXTERNO',
+    'UNIVERSIDADES NO LICENCIADAS'
+  ];
+
+  const REQUISITOS_MODALIDAD = {
+    'EXAMEN PREFERENTE': {
+      etiqueta: 'Examen Preferente',
+      bloque:
+        '✅ DNI por ambas caras.\n' +
+        '✅ Certificado de estudios secundarios o constancia de logros de aprendizaje.\n\n' +
+        '📌 El certificado debe estar firmado por el director/a del colegio y mostrar los 5 años de estudios.\n\n' +
+        '🔗 Constancia de logros gratuita: https://constancia.minedu.gob.pe/'
+    },
+    'TU PRIMERA OPCIÓN': {
+      etiqueta: 'TPO – Tu Primera Opción',
+      bloque:
+        '✅ DNI por ambas caras.\n' +
+        '✅ Certificado de estudios secundarios o constancia de logros de aprendizaje.\n\n' +
+        '📌 El certificado debe estar firmado por el director/a del colegio y mostrar los 5 años de estudios.\n\n' +
+        '🔗 Constancia de logros gratuita: https://constancia.minedu.gob.pe/'
+    },
+    'EGRESADO INSTITUTO__CON': {
+      etiqueta: 'Egresado de Instituto – Con convalidación',
+      bloque:
+        '✅ DNI por ambas caras.\n' +
+        '✅ Copia autenticada del título o constancia de egresado firmada por la autoridad.\n' +
+        '✅ Certificado de estudios con creditaje.\n' +
+        '✅ Constancia de primera matrícula.\n' +
+        '✅ Sílabos simples.\n\n' +
+        '📌 Si aún no tienes el certificado con creditaje, puedes presentar inicialmente el récord de notas oficial y con creditaje.'
+    },
+    'EGRESADO INSTITUTO__SIN': {
+      etiqueta: 'Egresado de Instituto – Sin convalidación',
+      bloque:
+        '✅ DNI por ambas caras.\n' +
+        '✅ Copia autenticada del título o constancia de egresado firmada por la autoridad.\n' +
+        '✅ Realizar la Declaración Jurada de renuncia a la convalidación desde el Campus Virtual.\n\n' +
+        '📌 Para acceder a la escala con beneficio económico, debes presentar como mínimo la copia autenticada del título o constancia de egresado.'
+    },
+    'CONVENIO INSTITUTOS__SIN': {
+      etiqueta: 'Egresado de Instituto con Convenio – Sin convalidación',
+      bloque:
+        '✅ DNI por ambas caras.\n' +
+        '✅ Copia autenticada del título o constancia de egresado firmada por la autoridad.\n' +
+        '✅ Realizar la Declaración Jurada de renuncia a la convalidación desde el Campus Virtual.\n\n' +
+        '📌 Recuerda que el convenio del instituto debe estar vigente.'
+    },
+    'CONVENIO INSTITUTOS__CON': {
+      etiqueta: 'Egresado de Instituto con Convenio – Con convalidación',
+      bloque:
+        '✅ DNI por ambas caras.\n' +
+        '✅ Copia autenticada del título o constancia de egresado firmada por la autoridad.\n' +
+        '✅ Certificado de estudios con creditaje.\n' +
+        '✅ Constancia de primera matrícula.\n\n' +
+        '📌 Si aún no tienes el certificado con creditaje, puedes presentar inicialmente el récord de notas oficial y con creditaje.'
+    },
+    'SEGUNDA CARRERA__SIN': {
+      etiqueta: 'Segunda Carrera Universitaria – Sin convalidación',
+      bloque:
+        '✅ Constancia de inscripción en el Registro Nacional de Grados y Títulos de SUNEDU.\n\n' +
+        '📌 Cuando corresponda, deberás realizar la renuncia a la convalidación desde el Campus Virtual.'
+    },
+    'SEGUNDA CARRERA__CON': {
+      etiqueta: 'Segunda Carrera Universitaria – Con convalidación',
+      bloque:
+        '✅ Constancia de inscripción en el Registro Nacional de Grados y Títulos de SUNEDU.\n' +
+        '✅ Certificado de estudios con creditaje.\n' +
+        '✅ Sílabos simples.\n\n' +
+        '📌 Si aún no tienes el certificado con creditaje, puede evaluarse inicialmente el récord de notas oficial y con creditaje.'
+    },
+    'TRASLADO EXTERNO__SIN': {
+      etiqueta: 'Traslado Externo – SIN convalidación',
+      bloque:
+        '✅ Certificado de estudios que acredite 72 créditos aprobados.\n' +
+        '✅ Constancia de no baja o sanción disciplinaria.'
+    },
+    'TRASLADO EXTERNO__CON': {
+      etiqueta: 'Traslado Externo – CON convalidación',
+      bloque:
+        '✅ DNI por ambas caras.\n' +
+        '✅ Acreditar 72 créditos aprobados.\n' +
+        '✅ Certificado de estudios con creditaje.\n' +
+        '✅ Constancia de primera matrícula.\n' +
+        '✅ Sílabos simples.\n' +
+        '✅ Constancia de no baja disciplinaria.\n\n' +
+        '📌 Si aún no tienes el certificado con creditaje, puede evaluarse inicialmente el récord de notas oficial y con creditaje.'
+    },
+    'UNIVERSIDADES NO LICENCIADAS__SIN': {
+      etiqueta: 'Universidad No Licenciada – SIN convalidación',
+      bloque:
+        '✅ Certificado de estudios.'
+    },
+    'UNIVERSIDADES NO LICENCIADAS__CON': {
+      etiqueta: 'Universidad No Licenciada – CON convalidación',
+      bloque:
+        '✅ DNI por ambas caras.\n' +
+        '✅ Certificado de estudios con creditaje.\n' +
+        '✅ Constancia de primera matrícula.\n' +
+        '✅ Sílabos simples.\n\n' +
+        '📌 Si aún no tienes el certificado con creditaje, puede evaluarse inicialmente el récord de notas oficial y con creditaje.'
+    }
+  };
+
+  function armarMensajeDocumentos(p, tipoConvForzado) {
+    const mod = String(p.modalidadIngreso || '').toUpperCase().trim();
+    const conv = tipoConvForzado || String(p.convalidacion || '').toUpperCase().trim();
+    let info = null;
+
+    if (MODALIDADES_DUALES.includes(mod)) {
+      const sufijo = conv === 'CON' ? '__CON' : '__SIN';
+      info = REQUISITOS_MODALIDAD[mod + sufijo];
+    } else if (REQUISITOS_MODALIDAD[mod]) {
+      info = REQUISITOS_MODALIDAD[mod];
+    } else {
+      info = {
+        etiqueta: p.modalidadIngreso || 'tu modalidad de ingreso',
+        bloque:
+          '✅ DNI por ambas caras.\n' +
+          '✅ Certificado de estudios secundarios o constancia de logros de aprendizaje.\n\n' +
+          '📌 El certificado debe estar firmado por el director/a del colegio y mostrar los 5 años de estudios.\n\n' +
+          '🔗 Constancia de logros gratuita: https://constancia.minedu.gob.pe/'
+      };
+    }
+
+    return `¡Excelente, ${primerNombre(p) || 'felicidades'}! 🎉 Felicidades por dar este paso. Ahora que ya realizaste tu pago, el siguiente paso es la *Carga de Documentos* (${info.etiqueta}) para formalizar tu matrícula.\n\nPara que tu horario se genere correctamente, debes subir los siguientes documentos a tu Portal del Estudiante:\n\n${info.bloque}\n\n🔗 Link del Portal: ${CAMPUS_URL}\nIngresa con tus credenciales\n\n*Recuerda que el descuento en la primera pensión tienes plazo para pagarlo hasta ${PLAZO_PRIMERA_PENSION}.*`;
+  }
 
   const PHONE_PATH = 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z';
   const ICONS = {
@@ -239,13 +374,6 @@
       }
     },
     {
-      id: 'documentos', titulo: 'Documentos pendientes', detalle: 'Recordatorio de subida de DNI / Certificado',
-      texto: (p) => {
-        const d = docsPendientes(p);
-        return `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\nRevisando tu expediente, aún tienes pendiente subir ${d.length ? d.join(' y ') : 'algunos documentos'}. Es importante completarlo para que tu proceso quede validado y no tengas inconvenientes.\n\nPuedes subirlo desde tu campus virtual. Si necesitas ayuda con el proceso, cuenta conmigo.`;
-      }
-    },
-    {
       id: 'matricula',
       titulo: `Pago de matrícula ${COSTO_MATRICULA} (Día 1, 2, 3 y 4+)`,
       detalle: 'Para Ingresantes · directo al pago con DNI automático',
@@ -275,8 +403,28 @@
       }
     },
     {
+      id: 'documentos',
+      titulo: 'Carga de Documentos (según Modalidad de Ingreso)',
+      detalle: 'Para Matriculados · requisitos exactos + link Portal + plazo 1ra pensión',
+      texto: (p) => {
+        const mod = String(p.modalidadIngreso || '').toUpperCase().trim();
+        const conv = String(p.convalidacion || '').toUpperCase().trim();
+        if (MODALIDADES_DUALES.includes(mod) && !conv) {
+          return armarMensajeDocumentos(p, 'CON');
+        }
+        return armarMensajeDocumentos(p);
+      }
+    },
+    {
+      id: 'documentos_sin',
+      soloSiDualSinDefinir: true,
+      titulo: 'Carga de Documentos – SIN Convalidación',
+      detalle: 'Variante alternativa sin convalidación para esta modalidad',
+      texto: (p) => armarMensajeDocumentos(p, 'SIN')
+    },
+    {
       id: 'pension', titulo: 'Pago de 1ra pensión', detalle: 'Recordatorio con descuento',
-      texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\n¡Felicitaciones por tu matrícula! Te recuerdo que tu 1ra pensión se puede pagar con descuento si la realizas dentro del plazo establecido, así empiezas tus clases con todo al día.\n\n¿Te comparto los medios de pago o te ayudo con alguna duda? Cuenta conmigo para lo que necesites.`
+      texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\n¡Felicitaciones por tu matrícula! Te recuerdo que tu 1ra pensión se puede pagar con descuento si la realizas dentro del plazo establecido (${PLAZO_PRIMERA_PENSION}), así empiezas tus clases con todo al día.\n\n¿Te comparto los medios de pago o te ayudo con alguna duda? Cuenta conmigo para lo que necesites.`
     }
   ];
 
@@ -445,9 +593,7 @@
     };
   }
 
-  /******    */
-
-/* ===== REGLA 3: SEGUIMIENTO 3 DÍAS PARA PAGO DE MATRÍCULA (INGRESANTES) ===== */
+  /* ===== REGLA 3: SEGUIMIENTO 3 DÍAS PARA PAGO DE MATRÍCULA (INGRESANTES) ===== */
   function seguimientoMatricula(p) {
     const est = nivel(p);
     if (est !== 'Ingresante' || p.matricula) {
@@ -1123,6 +1269,7 @@
         carrera: (getVal('carrera') || '').toUpperCase(),
         modalidadEstudio: (getVal('modalidadEstudio') || '').toUpperCase(),
         modalidadIngreso: getVal('modalidadIngreso') || '',
+        convalidacion: '',
         pagoInscripcion: isSi(getVal('estado')),
         postulante: isSi(getVal('estado')) && /postulante/i.test(getVal('estado')),
         ingresante: isSi(getVal('estado')) && /ingresante/i.test(getVal('estado')),
@@ -1525,7 +1672,7 @@
   function closePop() { if (pop) { pop.remove(); pop = null; } if (popAnchor) { popAnchor.classList.remove('open'); popAnchor = null; } }
   function placePop(node, anchor) {
     const r = anchor.getBoundingClientRect();
-    node.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 340)) + 'px';
+    node.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 360)) + 'px';
     node.style.top = (r.bottom + 6) + 'px';
     document.body.append(node);
     const pr = node.getBoundingClientRect();
@@ -1561,7 +1708,7 @@
     const wasSame = popAnchor === anchor; closePop(); if (wasSame) return;
     const num = waNumber(p);
     const popEl = el('div', 'wa-pop');
-    popEl.style.minWidth = '330px';
+    popEl.style.minWidth = '350px';
     const head = el('div', 'wa-pop-head');
     head.append('Plantillas para ', el('b', '', primerNombre(p) || p.nombres));
     if (p.numeroDni) head.append(el('span', '', ` · DNI ${p.numeroDni}`));
@@ -1569,7 +1716,16 @@
 
     if (!num) popEl.append(el('div', 'wa-pop-note', 'Agrega un celular peruano (9 dígitos) para abrir WhatsApp directo (aún puedes copiar el texto).'));
 
+    const modActual = String(p.modalidadIngreso || '').toUpperCase().trim();
+    const esDualSinDefinir = MODALIDADES_DUALES.includes(modActual) && !p.convalidacion;
+
     for (const tpl of WA_PLANTILLAS) {
+      if (tpl.soloSiDualSinDefinir && !esDualSinDefinir) continue;
+
+      const tituloMostrar = (tpl.id === 'documentos' && esDualSinDefinir)
+        ? 'Carga de Documentos – CON Convalidación'
+        : tpl.titulo;
+
       const row = el('div', 'wa-item');
       row.style.cssText = 'display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:default;';
 
@@ -1582,7 +1738,7 @@
         mainBtn.style.cursor = 'not-allowed';
       }
       const box = el('div');
-      box.append(el('b', '', tpl.titulo), el('span', '', tpl.detalle));
+      box.append(el('b', '', tituloMostrar), el('span', '', tpl.detalle));
       mainBtn.append(icon('wa', 16), box);
       mainBtn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1763,6 +1919,8 @@
     modIngSel.replaceChildren(new Option('Sin datos', ''), ...listaModIng.map((m) => new Option(m, m)));
     modIngSel.value = p.modalidadIngreso || '';
 
+    if ($('drwConvalidacion')) $('drwConvalidacion').value = p.convalidacion || '';
+
     $('drwDni').value = p.dniEstado || '';
     $('drwCert').value = p.certificadoEstado || '';
     $('drwCompromiso').value = fc(p);
@@ -1898,6 +2056,17 @@
     await cloudPatch(p.id, { modalidadIngreso: p.modalidadIngreso }, { modalidadIngreso: true });
     snack('Modalidad de ingreso actualizada ✓', 1500, true);
   });
+
+  if ($('drwConvalidacion')) {
+    $('drwConvalidacion').addEventListener('change', async () => {
+      const p = prospects.find((x) => x.id === activeDrawerId);
+      if (!p) return;
+      p.convalidacion = $('drwConvalidacion').value;
+      render(false);
+      await cloudPatch(p.id, { convalidacion: p.convalidacion }, { convalidacion: true });
+      snack('Convalidación actualizada ✓', 1500, true);
+    });
+  }
 
   $('drwDni').addEventListener('change', async () => {
     const p = prospects.find((x) => x.id === activeDrawerId);
@@ -2116,9 +2285,9 @@
   function exportXlsx() {
     const rows = view();
     if (!rows.length) return alert('No hay filas que exportar.');
-    const headers = ['#', 'Nombre', 'N° DNI', 'Correo', 'Teléfono', 'F. Registro', 'Sede', 'Carrera', 'Mod. Estudio', 'Mod. Ingreso', 'Estado Actual', 'Recupero', 'DNI (Estado)', 'Certificado', 'Fecha Compromiso', 'Hora Aviso', 'Intentos Llamada', 'Dueño', 'Notas'];
+    const headers = ['#', 'Nombre', 'N° DNI', 'Correo', 'Teléfono', 'F. Registro', 'Sede', 'Carrera', 'Mod. Estudio', 'Mod. Ingreso', 'Convalidación', 'Estado Actual', 'Recupero', 'DNI (Estado)', 'Certificado', 'Fecha Compromiso', 'Hora Aviso', 'Intentos Llamada', 'Dueño', 'Notas'];
     const data = rows.map((p, idx) => [
-      idx + 1, p.nombres || '', p.numeroDni || '', p.correo || '', telefonoDe(p), p.fechaRegistro || '', p.sede || '', p.carrera || '', p.modalidadEstudio || '', p.modalidadIngreso || '', nivel(p), p.recuperable ? 'Sí' : 'No', p.dniEstado || '', p.certificadoEstado || '', fmtFecha(fc(p)), compromisosHora[p.id] || '', p.intentosLlamada || 0, p.owner || '', p.notas || ''
+      idx + 1, p.nombres || '', p.numeroDni || '', p.correo || '', telefonoDe(p), p.fechaRegistro || '', p.sede || '', p.carrera || '', p.modalidadEstudio || '', p.modalidadIngreso || '', p.convalidacion || '', nivel(p), p.recuperable ? 'Sí' : 'No', p.dniEstado || '', p.certificadoEstado || '', fmtFecha(fc(p)), compromisosHora[p.id] || '', p.intentosLlamada || 0, p.owner || '', p.notas || ''
     ]);
     const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
     const wb = XLSX.utils.book_new();
@@ -2129,11 +2298,11 @@
   function exportCsv() {
     const rows = view();
     if (!rows.length) return alert('No hay filas que exportar.');
-    const headers = ['Nombre', 'N° DNI', 'Correo', 'Teléfono', 'Fecha Registro', 'Sede', 'Carrera', 'Modalidad Estudio', 'Modalidad Ingreso', 'Estado Actual', 'DNI', 'Certificado', 'Recupero', 'Fecha Compromiso', 'Hora Aviso', 'Intentos Llamada', 'Dueño', 'Notas'];
+    const headers = ['Nombre', 'N° DNI', 'Correo', 'Teléfono', 'Fecha Registro', 'Sede', 'Carrera', 'Mod. Estudio', 'Mod. Ingreso', 'Convalidación', 'Estado Actual', 'DNI', 'Certificado', 'Recupero', 'Fecha Compromiso', 'Hora Aviso', 'Intentos Llamada', 'Dueño', 'Notas'];
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = [headers.join(';')];
     rows.forEach((p) => lines.push([
-      p.nombres, p.numeroDni || '', p.correo, telefonoDe(p), p.fechaRegistro, p.sede, p.carrera, p.modalidadEstudio, p.modalidadIngreso, nivel(p), p.dniEstado, p.certificadoEstado, p.recuperable ? 'Sí' : 'No', fmtFecha(fc(p)), compromisosHora[p.id] || '', p.intentosLlamada || 0, p.owner, p.notas
+      p.nombres, p.numeroDni || '', p.correo, telefonoDe(p), p.fechaRegistro, p.sede, p.carrera, p.modalidadEstudio, p.modalidadIngreso, p.convalidacion || '', nivel(p), p.dniEstado, p.certificadoEstado, p.recuperable ? 'Sí' : 'No', fmtFecha(fc(p)), compromisosHora[p.id] || '', p.intentosLlamada || 0, p.owner, p.notas
     ].map(esc).join(';')));
     const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const a = el('a'); a.href = URL.createObjectURL(blob); a.download = `crm_admision_${hoyISO()}.csv`; a.click();
@@ -2142,8 +2311,8 @@
   function loadDemo() {
     const hoy = hoyISO();
     prospects = [
-      { id: 'caceres huaman elias abel', nombres: 'CACERES HUAMAN ELIAS ABEL', numeroDni: '77345071', correo: 'elias.caceres@gmail.com', telefono: '987654321', fechaRegistro: '01/12/2026', sede: 'LIMA SUR', carrera: 'INGENIERÍA DE SISTEMAS', modalidadEstudio: 'PRESENCIAL', modalidadIngreso: 'EXAMEN PREFERENTE', estado: 'Inscrito', pagoInscripcion: true, postulante: false, ingresante: false, matricula: false, dniEstado: 'Aprobado por Admisión', certificadoEstado: 'Pendiente', notas: 'Pendiente pago de inscripción antes del jueves', compromiso: hoy, recuperable: false },
-      { id: 'quispe mamani rosa elena', nombres: 'QUISPE MAMANI ROSA ELENA', numeroDni: '74589632', correo: 'rosa.quispe@hotmail.com', telefono: '912345678', fechaRegistro: '28/11/2026', sede: 'LIMA NORTE', carrera: 'ADMINISTRACIÓN DE EMPRESAS', modalidadEstudio: 'SEMIPRESENCIAL', modalidadIngreso: 'TRASLADO EXTERNO', estado: 'Matriculado', pagoInscripcion: true, postulante: true, ingresante: true, matricula: true, dniEstado: 'Aprobado por Admisión', certificadoEstado: 'Aprobado por Admisión', notas: 'Proceso completo', recuperable: false }
+      { id: 'caceres huaman elias abel', nombres: 'CACERES HUAMAN ELIAS ABEL', numeroDni: '77345071', correo: 'elias.caceres@gmail.com', telefono: '987654321', fechaRegistro: '01/12/2026', sede: 'LIMA SUR', carrera: 'INGENIERÍA DE SISTEMAS', modalidadEstudio: 'PRESENCIAL', modalidadIngreso: 'EXAMEN PREFERENTE', convalidacion: '', estado: 'Inscrito', pagoInscripcion: true, postulante: false, ingresante: false, matricula: false, dniEstado: 'Aprobado por Admisión', certificadoEstado: 'Pendiente', notas: 'Pendiente pago de inscripción antes del jueves', compromiso: hoy, recuperable: false },
+      { id: 'quispe mamani rosa elena', nombres: 'QUISPE MAMANI ROSA ELENA', numeroDni: '74589632', correo: 'rosa.quispe@hotmail.com', telefono: '912345678', fechaRegistro: '28/11/2026', sede: 'LIMA NORTE', carrera: 'ADMINISTRACIÓN DE EMPRESAS', modalidadEstudio: 'SEMIPRESENCIAL', modalidadIngreso: 'TRASLADO EXTERNO', convalidacion: 'CON', estado: 'Matriculado', pagoInscripcion: true, postulante: true, ingresante: true, matricula: true, dniEstado: 'Aprobado por Admisión', certificadoEstado: 'Aprobado por Admisión', notas: 'Proceso completo', recuperable: false }
     ];
     cloud.demo = true; setState('demo');
     showBar('info', 'Estás viendo datos de ejemplo (no se guardan en Google Sheets)', '', [['Volver a la nube', () => { cloud.demo = false; loadAll(); }, true]]);
@@ -2192,6 +2361,7 @@
     $('nvoCarrera').value = '';
     $('nvoModEst').value = '';
     $('nvoModIng').value = '';
+    if ($('nvoConvalidacion')) $('nvoConvalidacion').value = '';
     $('nvoEstado').value = 'Registrado';
     $('nvoDni').value = '';
     $('nvoCert').value = '';
@@ -2240,6 +2410,7 @@
     const estado = $('nvoEstado').value;
     const recupero = $('nvoRecupero').value === 'Sí';
     const numeroDni = $('nvoDniNum') ? cleanDni($('nvoDniNum').value) : '';
+    const convalidacion = $('nvoConvalidacion') ? $('nvoConvalidacion').value : '';
     const nuevo = {
       id,
       nombres: nombres.toUpperCase(),
@@ -2251,6 +2422,7 @@
       carrera: $('nvoCarrera').value || '',
       modalidadEstudio: $('nvoModEst').value || '',
       modalidadIngreso: $('nvoModIng').value || '',
+      convalidacion,
       estado,
       pagoInscripcion: estado === 'Inscrito',
       postulante: estado === 'Postulante',
@@ -2267,7 +2439,8 @@
         estado: true,
         numeroDni: !!numeroDni,
         telefono: !!$('nvoTelefono').value.trim(),
-        correo: !!$('nvoCorreo').value.trim()
+        correo: !!$('nvoCorreo').value.trim(),
+        convalidacion: !!convalidacion
       }
     };
     try {
