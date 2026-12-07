@@ -5,6 +5,7 @@
   const CFG_KEY = 'crm_web_cloud_cfg';
   const QUEUE_KEY = 'crm_web_offline_queue';
   const DASH_KEY = 'crm_web_dash';
+  const CAMPANA_KEY = 'crm_web_campana_cfg';
   const URL_RE = /^https:\/\/script\.google(usercontent)?\.com\//i;
   const TIMEOUT_MS = 60000;
   const CHUNK = 150;
@@ -118,12 +119,37 @@
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const cleanDni = (v) => String(v || '').replace(/\D/g, '').slice(0, 12);
 
-  /* ===== PARÁMETROS EDITABLES DE CAMPAÑA (MODIFICA SOLO AQUÍ CADA MES) ===== */
+  /* ===== PARÁMETROS EDITABLES DE CAMPAÑA (SINCRONIZADOS CON WHATSAPP) ===== */
   const EXAMEN_URL = 'https://virtual.autonoma.edu.pe/Admision/PostulanteInscripcion/Login.aspx';
   const CAMPUS_URL = 'https://virtual.autonoma.edu.pe/Campus/Login.aspx';
-  const COSTO_INSCRIPCION = 'S/ 50';                 // ← Precio de inscripción del mes
-  const COSTO_MATRICULA   = 'S/ 100.00';             // ← Precio de matrícula del mes
-  const PLAZO_PRIMERA_PENSION = 'el 31 de diciembre'; // ← Fecha límite del descuento de 1ra pensión
+
+  const CAMPANA_DEFAULTS = {
+    inscripcion: 'S/ 50',
+    matricula: 'S/ 100.00',
+    pension: 'el 31 de diciembre'
+  };
+
+  function getCampanaCfg() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CAMPANA_KEY) || '{}');
+      return {
+        inscripcion: String(saved.inscripcion || '').trim() || CAMPANA_DEFAULTS.inscripcion,
+        matricula: String(saved.matricula || '').trim() || CAMPANA_DEFAULTS.matricula,
+        pension: String(saved.pension || '').trim() || CAMPANA_DEFAULTS.pension
+      };
+    } catch (_) {
+      return { ...CAMPANA_DEFAULTS };
+    }
+  }
+
+  let campanaCfg = getCampanaCfg();
+
+  function renderCampanaFooter() {
+    const span = $('campana');
+    if (span) {
+      span.textContent = `Tarifas WA: Inscripción ${campanaCfg.inscripcion} · Matrícula ${campanaCfg.matricula} · 1ra pensión hasta ${campanaCfg.pension}`;
+    }
+  }
 
   const MODALIDADES_DUALES = [
     'EGRESADO INSTITUTO',
@@ -253,7 +279,7 @@
       };
     }
 
-    return `¡Excelente, ${primerNombre(p) || 'felicidades'}! 🎉 Felicidades por dar este paso. Ahora que ya realizaste tu pago, el siguiente paso es la *Carga de Documentos* (${info.etiqueta}) para formalizar tu matrícula.\n\nPara que tu horario se genere correctamente, debes subir los siguientes documentos a tu Portal del Estudiante:\n\n${info.bloque}\n\n🔗 Link del Portal: ${CAMPUS_URL}\nIngresa con tus credenciales\n\n*Recuerda que el descuento en la primera pensión tienes plazo para pagarlo hasta ${PLAZO_PRIMERA_PENSION}.*`;
+    return `¡Excelente, ${primerNombre(p) || 'felicidades'}! 🎉 Felicidades por dar este paso. Ahora que ya realizaste tu pago, el siguiente paso es la *Carga de Documentos* (${info.etiqueta}) para formalizar tu matrícula.\n\nPara que tu horario se genere correctamente, debes subir los siguientes documentos a tu Portal del Estudiante:\n\n${info.bloque}\n\n🔗 Link del Portal: ${CAMPUS_URL}\nIngresa con tus credenciales\n\n*Recuerda que el descuento en la primera pensión tienes plazo para pagarlo hasta ${campanaCfg.pension}.*`;
   }
 
   const PHONE_PATH = 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z';
@@ -318,7 +344,7 @@
   const WA_PLANTILLAS = [
     {
       id: 'inscripcion',
-      titulo: 'Cobro de inscripción (dinámico Día 1, 2, 3 y 4+)',
+      titulo: () => `Cobro de inscripción ${campanaCfg.inscripcion} (Día 1, 2, 3 y 4+)`,
       detalle: 'Directo al pago con DNI automático según los días transcurridos',
       texto: (p) => {
         const vig = vigenciaRegistro(p);
@@ -326,56 +352,52 @@
         const asesor = ((cloud.cfg && cloud.cfg.user) || 'Miguel').split(' ')[0];
         const dniTxt = cleanDni(p.numeroDni);
 
-        // DÍA 1 (Directo al pago con tu texto exacto y DNI automático)
+        // DÍA 1 (Directo al pago con DNI automático)
         if (dias === 0) {
-          return `Ya quedó habilitado tu código con tu número de DNI (${dniTxt}) para que puedas realizar el pago de tu inscripción (${COSTO_INSCRIPCION}) desde tu app bancaria. Me envías la captura por aquí apenas lo realices para validar tu cupo.`;
+          return `Ya quedó habilitado tu código con tu número de DNI (${dniTxt}) para que puedas realizar el pago de tu inscripción (${campanaCfg.inscripcion}) desde tu app bancaria. Me envías la captura por aquí apenas lo realices para validar tu cupo.`;
         }
 
         // DÍA 2 (Seguimiento de pago)
         if (dias === 1) {
-          return `${hola(p)}, ¿cómo estás? Te escribo para confirmar si ya pudiste realizar el pago de tu inscripción con tu DNI${dniTxt ? ` (${dniTxt})` : ''} o si tuviste algún inconveniente con el aplicativo. Avísame para registrarlo en el sistema y asegurar tu vacante.`;
+          return `${hola(p)}, ¿cómo estás? Te escribo para confirmar si ya pudiste realizar el pago de tu inscripción (${campanaCfg.inscripcion}) con tu DNI${dniTxt ? ` (${dniTxt})` : ''} o si tuviste algún inconveniente con el aplicativo. Avísame para registrarlo en el sistema y asegurar tu vacante.`;
         }
 
         // DÍA 3 (Cierre de pago hoy)
         if (dias === 2) {
-          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de ${COSTO_INSCRIPCION} y tu código DNI${dniTxt ? ` (${dniTxt})` : ''} sigue activo para pagar en línea. ¿Lo realizas hoy para dejarte inscrito de una vez?`;
+          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de ${campanaCfg.inscripcion} y tu código DNI${dniTxt ? ` (${dniTxt})` : ''} sigue activo para pagar en línea. ¿Lo realizas hoy para dejarte inscrito de una vez?`;
         }
 
         // DÍA 4+ (Recuperables - cerrar pago)
-        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que quedó pendiente el pago de tu inscripción con tu DNI${dniTxt ? ` (${dniTxt})` : ''}. Cuéntame, ¿lo vas a realizar esta semana para reactivar tu vacante con la tarifa promocional?`;
+        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que quedó pendiente el pago de tu inscripción (${campanaCfg.inscripcion}) con tu DNI${dniTxt ? ` (${dniTxt})` : ''}. Cuéntame, ¿lo vas a realizar esta semana para reactivar tu vacante con la tarifa promocional?`;
       }
     },
     {
       id: 'examen',
-      titulo: 'Examen Preferente 100% Virtual (Día 1, 2, 3 y 4+)',
+      titulo: () => 'Examen Preferente 100% Virtual (Día 1, 2, 3 y 4+)',
       detalle: 'Para Postulantes · incluye enlace y aviso de credenciales enviadas',
       texto: (p) => {
         const segEx = seguimientoExamen(p);
         const dias = segEx ? segEx.diasTranscurridos : 0;
         const asesor = ((cloud.cfg && cloud.cfg.user) || 'Miguel').split(' ')[0];
 
-        // DÍA 1 (Recién inscrito / postulante)
         if (dias === 0) {
           return `${hola(p)}, ¡felicitaciones por tu inscripción en la Autónoma! 🎉 Ya tienes habilitado tu Examen Preferente 100% virtual. Es súper sencillo y no te toma mucho tiempo.\n\nIngresa aquí con las credenciales que te enviamos a tu correo o WhatsApp:\n${EXAMEN_URL}\n\nMe avisas apenas lo rindas para confirmar tu ingreso.`;
         }
 
-        // DÍA 2 (Recordatorio amable)
         if (dias === 1) {
           return `${hola(p)}, ¿cómo estás? Te escribo para saber si ya pudiste rendir tu Examen Preferente 100% virtual. Recuerda que es súper sencillo, desde tu celular o PC, y no te toma mucho tiempo.\n\nIngresa aquí con las credenciales que te enviamos a tu correo o WhatsApp:\n${EXAMEN_URL}\n\n¿Lo rindes hoy?`;
         }
 
-        // DÍA 3 (Empuje del día 3)
         if (dias === 2) {
           return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos el bloque de evaluaciones de esta semana y aún figura pendiente tu Examen Preferente 100% virtual (es súper sencillo y rápido).\n\nIngresa aquí con las credenciales que te enviamos a tu correo o WhatsApp para completarlo hoy:\n${EXAMEN_URL}`;
         }
 
-        // DÍA 4+ (Revivir chat sin vencimiento)
         return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que ya completaste tu inscripción, pero aún quedó pendiente tu Examen Preferente 100% virtual para obtener tu constancia de ingreso. Es súper sencillo y rápido.\n\nIngresa aquí con las credenciales que te enviamos a tu correo o WhatsApp:\n${EXAMEN_URL}\n\n¿Lo realizas hoy?`;
       }
     },
     {
       id: 'matricula',
-      titulo: `Pago de matrícula ${COSTO_MATRICULA} (Día 1, 2, 3 y 4+)`,
+      titulo: () => `Pago de matrícula ${campanaCfg.matricula} (Día 1, 2, 3 y 4+)`,
       detalle: 'Para Ingresantes · directo al pago con DNI automático',
       texto: (p) => {
         const segMat = seguimientoMatricula(p);
@@ -383,28 +405,24 @@
         const asesor = ((cloud.cfg && cloud.cfg.user) || 'Miguel').split(' ')[0];
         const dniTxt = cleanDni(p.numeroDni);
 
-        // DÍA 1 (Recién aprobado)
         if (dias === 0) {
-          return `¡Listo, ${primerNombre(p) || 'hola'}! 🎉 Acabo de activar tu matrícula promocional a solo *${COSTO_MATRICULA}*. Realiza el pago desde tu app bancaria de la misma manera que hiciste con tu inscripción${dniTxt ? ` con tu número de DNI (${dniTxt})` : ''}.\n\nMe envías la captura por aquí apenas lo realices para validar tu cupo.`;
+          return `¡Listo, ${primerNombre(p) || 'hola'}! 🎉 Acabo de activar tu matrícula promocional a solo *${campanaCfg.matricula}*. Realiza el pago desde tu app bancaria de la misma manera que hiciste con tu inscripción${dniTxt ? ` con tu número de DNI (${dniTxt})` : ''}.\n\nMe envías la captura por aquí apenas lo realices para validar tu cupo.`;
         }
 
-        // DÍA 2 (Seguimiento amable)
         if (dias === 1) {
-          return `${hola(p)}, ¿cómo estás? Te escribo para confirmar si ya pudiste realizar el pago de tu matrícula promocional de *${COSTO_MATRICULA}*${dniTxt ? ` con tu DNI (${dniTxt})` : ''} o si tuviste algún inconveniente con el aplicativo bancario. Avísame para validarlo y asegurar tu vacante.`;
+          return `${hola(p)}, ¿cómo estás? Te escribo para confirmar si ya pudiste realizar el pago de tu matrícula promocional de *${campanaCfg.matricula}*${dniTxt ? ` con tu DNI (${dniTxt})` : ''} o si tuviste algún inconveniente con el aplicativo bancario. Avísame para validarlo y asegurar tu vacante.`;
         }
 
-        // DÍA 3 (Cierre promocional hoy)
         if (dias === 2) {
-          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de matrícula a *${COSTO_MATRICULA}* y tu código${dniTxt ? ` DNI (${dniTxt})` : ''} sigue activo para pagar desde tu app bancaria. ¿Lo realizas hoy para dejar lista tu matrícula?`;
+          return `${hola(p)}, ¿qué tal? Te escribo un mensaje rápido porque hoy cerramos los registros con tarifa promocional de matrícula a *${campanaCfg.matricula}* y tu código${dniTxt ? ` DNI (${dniTxt})` : ''} sigue activo para pagar desde tu app bancaria. ¿Lo realizas hoy para dejar lista tu matrícula?`;
         }
 
-        // DÍA 4+ (Revivir chat)
-        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que ya aprobaste tu evaluación y solo quedó pendiente el pago de tu matrícula promocional de *${COSTO_MATRICULA}*${dniTxt ? ` con tu DNI (${dniTxt})` : ''}. Cuéntame, ¿lo realizas hoy para asegurar tu vacante e inicio de clases?`;
+        return `${hola(p)}, te saluda ${asesor} de la Autónoma 👋 Vi que ya aprobaste tu evaluación y solo quedó pendiente el pago de tu matrícula promocional de *${campanaCfg.matricula}*${dniTxt ? ` con tu DNI (${dniTxt})` : ''}. Cuéntame, ¿lo realizas hoy para asegurar tu vacante e inicio de clases?`;
       }
     },
     {
       id: 'documentos',
-      titulo: 'Carga de Documentos (según Modalidad de Ingreso)',
+      titulo: () => 'Carga de Documentos (según Modalidad de Ingreso)',
       detalle: 'Para Matriculados · requisitos exactos + link Portal + plazo 1ra pensión',
       texto: (p) => {
         const mod = String(p.modalidadIngreso || '').toUpperCase().trim();
@@ -418,13 +436,15 @@
     {
       id: 'documentos_sin',
       soloSiDualSinDefinir: true,
-      titulo: 'Carga de Documentos – SIN Convalidación',
+      titulo: () => 'Carga de Documentos – SIN Convalidación',
       detalle: 'Variante alternativa sin convalidación para esta modalidad',
       texto: (p) => armarMensajeDocumentos(p, 'SIN')
     },
     {
-      id: 'pension', titulo: 'Pago de 1ra pensión', detalle: 'Recordatorio con descuento',
-      texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\n¡Felicitaciones por tu matrícula! Te recuerdo que tu 1ra pensión se puede pagar con descuento si la realizas dentro del plazo establecido (${PLAZO_PRIMERA_PENSION}), así empiezas tus clases con todo al día.\n\n¿Te comparto los medios de pago o te ayudo con alguna duda? Cuenta conmigo para lo que necesites.`
+      id: 'pension',
+      titulo: () => `Pago de 1ra pensión (hasta ${campanaCfg.pension})`,
+      detalle: 'Recordatorio con descuento',
+      texto: (p) => `${hola(p)}, te escribo del área de Admisión de la Universidad Autónoma 😊\n\n¡Felicitaciones por tu matrícula! Te recuerdo que tu 1ra pensión se puede pagar con descuento si la realizas dentro del plazo establecido (${campanaCfg.pension}), así empiezas tus clases con todo al día.\n\n¿Te comparto los medios de pago o te ayudo con alguna duda? Cuenta conmigo para lo que necesites.`
     }
   ];
 
@@ -1722,9 +1742,10 @@
     for (const tpl of WA_PLANTILLAS) {
       if (tpl.soloSiDualSinDefinir && !esDualSinDefinir) continue;
 
+      const rawTitulo = typeof tpl.titulo === 'function' ? tpl.titulo() : tpl.titulo;
       const tituloMostrar = (tpl.id === 'documentos' && esDualSinDefinir)
         ? 'Carga de Documentos – CON Convalidación'
-        : tpl.titulo;
+        : rawTitulo;
 
       const row = el('div', 'wa-item');
       row.style.cssText = 'display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:default;';
@@ -2321,6 +2342,31 @@
   }
 
   /* ==================== 10. DIÁLOGOS & EVENTOS ==================== */
+  // Modal de Tarifas y Plazo de Campaña (Plantillas WhatsApp)
+  function openCampanaDialog() {
+    if ($('cmpInscripcion')) $('cmpInscripcion').value = campanaCfg.inscripcion;
+    if ($('cmpMatricula')) $('cmpMatricula').value = campanaCfg.matricula;
+    if ($('cmpPension')) $('cmpPension').value = campanaCfg.pension;
+    if ($('campanaDlg') && !$('campanaDlg').open) $('campanaDlg').showModal();
+  }
+
+  if ($('btnCampana')) $('btnCampana').addEventListener('click', openCampanaDialog);
+  if ($('cmpCancel')) $('cmpCancel').addEventListener('click', () => $('campanaDlg').close());
+  if ($('campanaForm')) {
+    $('campanaForm').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      campanaCfg = {
+        inscripcion: $('cmpInscripcion').value.trim() || CAMPANA_DEFAULTS.inscripcion,
+        matricula: $('cmpMatricula').value.trim() || CAMPANA_DEFAULTS.matricula,
+        pension: $('cmpPension').value.trim() || CAMPANA_DEFAULTS.pension
+      };
+      localStorage.setItem(CAMPANA_KEY, JSON.stringify(campanaCfg));
+      renderCampanaFooter();
+      $('campanaDlg').close();
+      snack('Tarifas y plazo actualizados en las plantillas de WhatsApp ✓', 3000, true);
+    });
+  }
+
   const cfgMsg = (kind, text) => { const m = $('cfgMsg'); m.className = 'msg ' + kind; m.textContent = text; };
   function openCloudDialog() {
     const c = cloud.cfg || {};
@@ -2488,6 +2534,7 @@
 
   document.querySelectorAll('[data-ico]').forEach((n) => n.replaceChildren(icon(n.dataset.ico, 15)));
   buildHead();
+  renderCampanaFooter();
 
   (async function boot() {
     loadOfflineQueue();

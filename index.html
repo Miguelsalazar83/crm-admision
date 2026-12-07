@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CRM de Admisión · Web App</title>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="styles.css?v=4.4">
+<link rel="stylesheet" href="styles.css?v=4.5">
 </head>
 <body>
   <div class="busybar" id="busyBar" aria-hidden="true"></div>
@@ -15,11 +15,12 @@
         <span class="brand-mark" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </span>
-        <div class="brand-text"><h1>CRM Admisión</h1><p>Versión Web Única · v4.4 · Vista Compacta + Ficha Lateral</p></div>
+        <div class="brand-text"><h1>CRM Admisión</h1><p>Versión Web Única · v4.5 · Vista Compacta + Ficha Lateral</p></div>
       </div>
       <div class="top-actions">
         <span class="sync-meta" id="sync"></span>
         <button class="pill warn" id="queuePill" type="button" hidden title="Cambios guardados localmente pendientes de subir"><i></i><span id="queuePillText">0 pendientes</span></button>
+        <button class="btn small" id="btnCampana" type="button" title="Editar costos de inscripción, matrícula y plazo de 1ra pensión para WhatsApp"><span data-ico="tag"></span>Tarifas / Plazo</button>
         <button class="pill" id="cloudPill" type="button" title="Configurar URL, Token y Asesor"><i></i><span id="cloudPillText">Nube…</span></button>
         <button class="btn" id="btnRefresh" type="button" title="Actualizar datos desde Google Sheets"><span data-ico="sync"></span>Actualizar</button>
         <button type="button" id="themeToggleBtn" class="theme-toggle-btn" onclick="toggleTheme()" title="Cambiar entre modo claro y oscuro">Modo Oscuro</button>
@@ -216,6 +217,27 @@
     </div>
   </aside>
 
+  <!-- MODAL TARIFAS Y PLAZOS DE CAMPAÑA (PLANTILLAS WHATSAPP) -->
+  <dialog class="cloud" id="campanaDlg" aria-labelledby="campanaDlgTitle">
+    <form method="dialog" id="campanaForm" autocomplete="off">
+      <h2 id="campanaDlgTitle">Tarifas y Plazo de Campaña</h2>
+      <p class="help">Al guardar, estos valores actualizarán automáticamente todas tus plantillas de WhatsApp.</p>
+      <label>Costo de Inscripción
+        <input id="cmpInscripcion" type="text" maxlength="40" placeholder="Ej. S/ 50" required>
+      </label>
+      <label>Costo de Matrícula
+        <input id="cmpMatricula" type="text" maxlength="40" placeholder="Ej. S/ 100.00" required>
+      </label>
+      <label>Fecha límite 1ra pensión (texto en mensaje)
+        <input id="cmpPension" type="text" maxlength="80" placeholder="Ej. el 31 de diciembre" required>
+      </label>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn ghost" id="cmpCancel" type="button">Cancelar</button>
+        <button class="btn primary" id="cmpSave" type="submit">Aplicar a Plantillas</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- MODALES EXISTENTES -->
   <dialog class="cloud" id="cloudDlg" aria-labelledby="cloudDlgTitle">
     <form method="dialog" id="cloudForm" autocomplete="off">
@@ -344,6 +366,6 @@
 
   <div class="snack" id="snack" role="status" hidden></div>
 
-<script src="script.js?v=4.4"></script>
+<script src="script.js?v=4.5"></script>
 </body>
 </html>
